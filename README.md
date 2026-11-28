@@ -62,10 +62,10 @@ Tubify Lite:
 Requires Android 10 (API 29) or newer.
 
 1. Open [Releases](https://github.com/ctmhod/Tubify/releases) and pick the latest version.
-2. Download the right APK (arm64-v8a is the first Full build; Tubify Lite is one all-device APK):
-   - **Tubify-vX.Y.Z-arm64-v8a.apk** - Full build for most phones from the last years (~91 MB; choose this if unsure)
+2. Download the right APK (the universal files come first on the release page; Tubify Lite is one all-device APK):
    - **Tubify-Lite-vX.Y.Z.apk** - the tiny WebView build (~170 KB); one file that works on every device (it has no native code)
-   - **Tubify-vX.Y.Z-0-universal.apk** - Full build, works on every device; large (~240 MB, GeckoView inside)
+   - **Tubify-vX.Y.Z-all-universal.apk** - Full build, works on every device; large (~240 MB, GeckoView inside)
+   - **Tubify-vX.Y.Z-arm64-v8a.apk** - Full build for most phones from the last years (~91 MB, much smaller than universal)
    - **Tubify-vX.Y.Z-armeabi-v7a.apk** - Full build for older 32-bit phones
    - **Tubify-vX.Y.Z-x86.apk** and **Tubify-vX.Y.Z-x86_64.apk** - Full build for x86 devices and emulators
 3. Open the APK and allow "install unknown apps" when Android asks.
