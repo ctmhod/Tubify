@@ -28,7 +28,7 @@ public class UpdateChecker {
 
     private static final String REPO = "ctmhod/Tubify";
     private static final String LATEST_URL = "https://api.github.com/repos/" + REPO + "/releases/latest";
-    // Full build APKs are named Tubify-v<ver>-<abi>.apk, Lite is Tubify-Lite-<ver>.apk.
+    // Full APKs are Tubify-v<ver>-<abi>.apk (universal + per-ABI); Lite ships one all-device APK, Tubify-Lite-<tag>.apk.
     private static final String ASSET_PREFIX = "Tubify-Lite-";
 
     public interface CheckListener {
@@ -68,21 +68,37 @@ public class UpdateChecker {
                 String name = null, url = null;
                 long size = 0;
                 if (assets != null) {
-                    // Prefer the APK for the device's own ABI (arm64 first on most phones).
-                    for (String abi : Build.SUPPORTED_ABIS) {
-                        for (int i = 0; i < assets.length(); i++) {
-                            JSONObject a = assets.getJSONObject(i);
-                            String n = a.optString("name", "");
-                            if (n.startsWith(ASSET_PREFIX) && n.endsWith(".apk") && n.endsWith("-" + abi + ".apk")) {
-                                name = n;
-                                url = a.optString("browser_download_url");
-                                size = a.optLong("size");
-                                break;
-                            }
+                    // 1. The single all-device APK of this variant, if the release has one
+                    //    (Lite ships exactly this one file since v0.1.61: Tubify-Lite-<tag>.apk).
+                    String single = ASSET_PREFIX + tag + ".apk";
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject a = assets.getJSONObject(i);
+                        if (single.equals(a.optString("name", ""))) {
+                            name = single;
+                            url = a.optString("browser_download_url");
+                            size = a.optLong("size");
+                            break;
                         }
-                        if (url != null) break;
                     }
-                    // Fall back to the universal APK (or Lite's single APK).
+                    // 2. The APK for the device's own ABI (Full builds, and Lite
+                    //    releases before v0.1.61 which came split per architecture).
+                    if (url == null) {
+                        for (String abi : Build.SUPPORTED_ABIS) {
+                            for (int i = 0; i < assets.length(); i++) {
+                                JSONObject a = assets.getJSONObject(i);
+                                String n = a.optString("name", "");
+                                if (n.startsWith(ASSET_PREFIX) && n.endsWith("-" + abi + ".apk")) {
+                                    name = n;
+                                    url = a.optString("browser_download_url");
+                                    size = a.optLong("size");
+                                    break;
+                                }
+                            }
+                            if (url != null) break;
+                        }
+                    }
+                    // 3. The universal Full APK, or any Lite APK (Lite has no native
+                    //    code, so any of its builds runs on every device).
                     if (url == null) {
                         for (int i = 0; i < assets.length(); i++) {
                             JSONObject a = assets.getJSONObject(i);

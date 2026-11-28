@@ -1,6 +1,7 @@
 #!/bin/bash
 # usage: qa.sh PKG NEW_APK OLD_APK OUTDIR WAIT
 PKG=$1; NEW=$2; OLD=$3; OUT=$4; W=$5
+NTAG=${6:-v0.1.61}; FAKEV=${7:-0.1.60}
 mkdir -p "$OUT"; R="$OUT/report.txt"; : > "$R"
 adb(){ timeout 60 /usr/bin/env adb "$@"; }
 log(){ echo "$*" | tee -a "$R"; }
@@ -191,12 +192,12 @@ adb shell input swipe 160 500 160 100 300; sleep 1
 tap "Check for updates"; sleep 14; dump uc1; shot 95-update-latest
 grep -q "You are on the latest version" "$OUT/uc1.xml" && log "PASS latest build says on latest version" || log "FAIL latest build did not say on latest version"
 adb shell input keyevent 4; sleep 1
-# b) same build posing as v0.1.56 sees the update, downloads it, installs it
+# b) same build posing as the previous version sees the update, downloads it, installs it
 adb shell am force-stop $PKG
-adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true -e tubify_fake_version 0.1.56 >/dev/null; sleep $W
+adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true -e tubify_fake_version $FAKEV >/dev/null; sleep $W
 adb shell input swipe 160 500 160 100 300; sleep 1
 tap "Check for updates"; sleep 14; dump uc2; shot 96-update-available
-grep -q "Update available: v0.1.57" "$OUT/uc2.xml" && log "PASS update to v0.1.57 offered" || log "FAIL update not offered"
+grep -q "Update available: $NTAG" "$OUT/uc2.xml" && log "PASS update to $NTAG offered" || log "FAIL update not offered"
 tap "Download"
 for i in $(seq 1 60); do dump ucd; grep -q "Ready to install" "$OUT/ucd.xml" && break; sleep 10; done
 shot 97-update-downloaded
@@ -215,7 +216,39 @@ grep -qE "text="Done"" "$OUT/ucd2.xml" && tap "Done"; sleep 2
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true >/dev/null; sleep $W
 dump ucv
-grep -q "v0.1.57" "$OUT/ucv.xml" && log "PASS app runs v0.1.57 after self-update" || log "FAIL version after self-update not v0.1.57"
+grep -q "v${NTAG#v}" "$OUT/ucv.xml" && log "PASS app runs $NTAG after self-update" || log "FAIL version after self-update not $NTAG"
 fatal update
+
+log "== 19 the previous release's own checker self-updates to $NTAG"
+# Installs the OLD build again and runs its built-in Check for updates against
+# the live latest release, proving phones on older versions reach the new
+# single-Lite-APK release in-app (the old checker has no exact-match logic).
+adb uninstall $PKG >/dev/null 2>&1
+adb install -r "$OLD" >/dev/null && log "old build installed for self-update test"
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true >/dev/null; sleep $W
+adb shell input swipe 160 500 160 100 300; sleep 1
+tap "Check for updates"; sleep 14; dump ou1; shot 101-old-update-available
+grep -q "Update available: $NTAG" "$OUT/ou1.xml" && log "PASS old app sees update $NTAG" || log "FAIL old app did not see $NTAG"
+tap "Download"
+for i in $(seq 1 60); do dump oud; grep -q "Ready to install" "$OUT/oud.xml" && break; sleep 10; done
+shot 102-old-update-downloaded
+grep -q "Ready to install" "$OUT/oud.xml" && log "PASS old app downloaded the update" || log "FAIL old app update download did not finish"
+tap "Install"; sleep 5; dump oup; shot 103-old-update-permission
+if grep -q "Allow from this source" "$OUT/oup.xml"; then
+  tap "Allow from this source"; sleep 2; adb shell input keyevent 4; sleep 2
+  tap "Install"; sleep 5
+fi
+dump oui; shot 104-old-update-installer
+if grep -q 'text="Update"' "$OUT/oui.xml"; then tap "Update"; elif grep -q 'text="Install"' "$OUT/oui.xml"; then tap "Install"; fi
+for i in $(seq 1 36); do dump oud2; grep -qE "App updated|App installed" "$OUT/oud2.xml" && break; sleep 5; done
+shot 105-old-update-done
+grep -qE "App updated|App installed" "$OUT/oud2.xml" && log "PASS old app self-installed the update" || log "FAIL old app self-update did not complete"
+grep -qE 'text="Done"' "$OUT/oud2.xml" && tap "Done"; sleep 2
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true >/dev/null; sleep $W
+dump ouv
+grep -q "v${NTAG#v}" "$OUT/ouv.xml" && log "PASS old app runs $NTAG after self-update" || log "FAIL old app not on $NTAG after self-update"
+fatal oldselfupdate
 
 log "DONE"

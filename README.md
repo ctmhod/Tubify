@@ -62,9 +62,8 @@ Tubify Lite:
 Requires Android 10 (API 29) or newer.
 
 1. Open [Releases](https://github.com/ctmhod/Tubify/releases) and pick the latest version.
-2. Download the right APK (Tubify Lite is listed first, above the Full builds). Every release carries universal, arm64-v8a, armeabi-v7a, x86 and x86_64 APKs for both Lite and Full:
-   - **Tubify-Lite-vX.Y.Z-0-universal.apk** - the tiny WebView build (~170 KB), works everywhere
-   - **Tubify-Lite-vX.Y.Z-arm64-v8a.apk**, **-armeabi-v7a.apk**, **-x86.apk**, **-x86_64.apk** - the same Lite build split per architecture
+2. Download the right APK (Tubify Lite is listed first, above the Full builds):
+   - **Tubify-Lite-vX.Y.Z.apk** - the tiny WebView build (~170 KB); one file that works on every device (it has no native code)
    - **Tubify-vX.Y.Z-0-universal.apk** - Full build, works on every device; large (~240 MB, GeckoView inside)
    - **Tubify-vX.Y.Z-arm64-v8a.apk** - Full build for most phones from the last years (~91 MB; choose this if unsure and short on space)
    - **Tubify-vX.Y.Z-armeabi-v7a.apk** - Full build for older 32-bit phones
