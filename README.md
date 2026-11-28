@@ -8,7 +8,7 @@ A minimal YouTube client for Android in two flavors. No ads, no Shorts, no sugge
 
 ## Screenshots
 
-Tubify v0.1.61 on an Android emulator.
+Tubify v0.1.62 on an Android emulator.
 
 Tubify (Full):
 

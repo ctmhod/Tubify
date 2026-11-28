@@ -1,7 +1,7 @@
 #!/bin/bash
 # usage: qa.sh PKG NEW_APK OLD_APK OUTDIR WAIT
 PKG=$1; NEW=$2; OLD=$3; OUT=$4; W=$5
-NTAG=${6:-v0.1.61}; FAKEV=${7:-0.1.60}
+NTAG=${6:-v0.1.62}; FAKEV=${7:-0.1.61}
 mkdir -p "$OUT"; R="$OUT/report.txt"; : > "$R"
 adb(){ timeout 60 /usr/bin/env adb "$@"; }
 log(){ echo "$*" | tee -a "$R"; }
@@ -187,7 +187,75 @@ adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 5
 shot 92-bg-return
 adb shell dumpsys activity services $PKG > "$OUT/bg-services-back.txt" 2>&1
 grep -qi "PlaybackService" "$OUT/bg-services-back.txt" && log "FAIL service still running after return" || log "PASS service stopped after return"
-log "== 18 check for updates"
+log "== 18 updater robustness: cancel, no duplicates, reuse, permission auto-install"
+adb logcat -c
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true -e tubify_fake_version $FAKEV --ez tubify_slow_download true >/dev/null; sleep $W
+adb shell input swipe 160 500 160 100 300; sleep 1
+tap "Check for updates"; sleep 14; dump ur1; shot 96r-update-available
+grep -q "Update available: $NTAG" "$OUT/ur1.xml" && log "PASS robust: update $NTAG offered" || log "FAIL robust: update not offered"
+tap "Download"; sleep 6; dump ur2
+grep -q "Downloading" "$OUT/ur2.xml" && log "PASS robust: downloading state shown" || log "FAIL robust: downloading state not shown"
+# cancel mid-download: one clear screen, no flip
+tap "Cancel"; sleep 4; dump ur3; shot 97r-after-cancel
+grep -q "Update available: $NTAG" "$OUT/ur3.xml" && log "PASS robust: cancel returns to one clear update screen" || log "FAIL robust: cancel did not return to the update screen"
+adb logcat -d > "$OUT/logcat-cancel.txt"
+grep -q "download cancelled" "$OUT/logcat-cancel.txt" && log "PASS robust: cancel logged and partial file deleted" || log "FAIL robust: no cancel log"
+# dismiss the dialog mid-download, reopen: SAME download keeps running, no second one
+adb logcat -c
+tap "Download"; sleep 6; dump ur4
+grep -q "Downloading" "$OUT/ur4.xml" || log "FAIL robust: second download did not start"
+adb shell input keyevent 4; sleep 2
+tap "Check for updates"; sleep 3; dump ur5; shot 98r-reopened-downloading
+grep -q "Downloading" "$OUT/ur5.xml" && log "PASS robust: reopen shows the same running download" || log "FAIL robust: reopen lost the running download"
+adb logcat -d > "$OUT/logcat-reopen.txt"
+n=$(grep -c "download started" "$OUT/logcat-reopen.txt")
+[ "$n" = "1" ] && log "PASS robust: exactly one download after dismiss+reopen" || log "FAIL robust: $n download starts after dismiss+reopen"
+tap "Cancel"; sleep 3
+# full-speed download, then an app restart must REUSE the finished APK
+adb shell am force-stop $PKG; adb logcat -c
+adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true -e tubify_fake_version $FAKEV >/dev/null; sleep $W
+adb shell input swipe 160 500 160 100 300; sleep 1
+tap "Check for updates"; sleep 14; dump urp0; grep -q '"Download"' "$OUT/urp0.xml" && tap "Download"
+for i in $(seq 1 60); do dump urd; grep -q "Ready to install" "$OUT/urd.xml" && break; sleep 10; done
+shot 99r-downloaded
+grep -q "Ready to install" "$OUT/urd.xml" && log "PASS robust: update APK downloaded" || log "FAIL robust: download did not finish"
+adb logcat -d > "$OUT/logcat-download.txt"
+grep -q "deleted leftover update file" "$OUT/logcat-download.txt" && log "PASS robust: leftover partial files cleaned" || log "INFO robust: no leftovers to clean"
+adb shell am force-stop $PKG; adb logcat -c
+adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true -e tubify_fake_version $FAKEV >/dev/null; sleep $W
+adb shell input swipe 160 500 160 100 300; sleep 1
+tap "Check for updates"; sleep 14; dump ur6; shot 100r-reused
+grep -q "Ready to install $NTAG" "$OUT/ur6.xml" && log "PASS robust: finished APK reused after restart" || log "FAIL robust: APK not reused after restart"
+adb logcat -d > "$OUT/logcat-reuse.txt"
+grep -q "reusing downloaded APK" "$OUT/logcat-reuse.txt" && log "PASS robust: reuse logged" || log "FAIL robust: reuse not logged"
+grep -q "download started" "$OUT/logcat-reuse.txt" && log "FAIL robust: re-downloaded after restart" || log "PASS robust: no re-download after restart"
+# permission: grant in Settings, come back, installer launches by itself EXACTLY ONCE
+adb logcat -c
+tap "Install"; sleep 5; dump urp; shot 101r-permission
+if grep -q "Allow from this source" "$OUT/urp.xml"; then
+  tap "Allow from this source"; sleep 2; adb shell input keyevent 4; sleep 4
+fi
+for i in 1 2 3 4 5 6 7 8; do dump uri; grep -q "com.android.packageinstaller" "$OUT/uri.xml" && break; sleep 3; done
+shot 102r-installer-auto
+grep -q "com.android.packageinstaller" "$OUT/uri.xml" && log "PASS robust: installer opened by itself after the permission" || log "FAIL robust: installer did not open after the permission"
+# cancel the system installer: it must NOT pop up again on its own
+if grep -q 'text="Cancel"' "$OUT/uri.xml"; then tap "Cancel"; elif grep -q 'text="CANCEL"' "$OUT/uri.xml"; then tap "CANCEL"; fi
+sleep 5; dump urc; shot 103r-after-installer-cancel
+grep -q "com.android.packageinstaller" "$OUT/urc.xml" && log "FAIL robust: installer reappeared by itself" || log "PASS robust: no duplicate installer screen after cancel"
+adb logcat -d > "$OUT/logcat-install.txt"
+n=$(grep -c "launching installer" "$OUT/logcat-install.txt")
+[ "$n" = "1" ] && log "PASS robust: installer launched exactly once" || log "FAIL robust: installer launched $n times"
+# install for real
+tap "Install"; sleep 5; dump uri2
+if grep -q 'text="Update"' "$OUT/uri2.xml"; then tap "Update"; elif grep -q 'text="Install"' "$OUT/uri2.xml"; then tap "Install"; fi
+for i in $(seq 1 36); do dump urd2; grep -qE "App updated|App installed" "$OUT/urd2.xml" && break; sleep 5; done
+shot 104r-update-done
+grep -qE "App updated|App installed" "$OUT/urd2.xml" && log "PASS robust: system installer installed the update" || log "FAIL robust: system update did not complete"
+grep -qE 'text="Done"' "$OUT/urd2.xml" && tap "Done"; sleep 2
+fatal robustupdate
+
+log "== 19 check for updates"
 # a) latest build reports "You are on the latest version"
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true >/dev/null; sleep $W
@@ -200,17 +268,18 @@ adb shell am force-stop $PKG
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true -e tubify_fake_version $FAKEV >/dev/null; sleep $W
 adb shell input swipe 160 500 160 100 300; sleep 1
 tap "Check for updates"; sleep 14; dump uc2; shot 96-update-available
-grep -q "Update available: $NTAG" "$OUT/uc2.xml" && log "PASS update to $NTAG offered" || log "FAIL update not offered"
-tap "Download"
+grep -qE "Update available: $NTAG|Ready to install $NTAG" "$OUT/uc2.xml" && log "PASS update to $NTAG offered" || log "FAIL update not offered"
+grep -q '"Download"' "$OUT/uc2.xml" && tap "Download" || log "INFO APK already on disk, download skipped by the updater"
 for i in $(seq 1 60); do dump ucd; grep -q "Ready to install" "$OUT/ucd.xml" && break; sleep 10; done
 shot 97-update-downloaded
 grep -q "Ready to install" "$OUT/ucd.xml" && log "PASS update APK downloaded in app" || log "FAIL update download did not finish"
 tap "Install"; sleep 5; dump ucp; shot 98-update-permission
 if grep -q "Allow from this source" "$OUT/ucp.xml"; then
-  tap "Allow from this source"; sleep 2; adb shell input keyevent 4; sleep 2
-  tap "Install"; sleep 5
+  tap "Allow from this source"; sleep 2; adb shell input keyevent 4; sleep 4
 fi
-dump uci; shot 99-update-installer
+for i in 1 2 3 4 5 6 7 8; do dump uci; grep -q "com.android.packageinstaller" "$OUT/uci.xml" && break; sleep 3; done
+shot 99-update-installer
+grep -q "com.android.packageinstaller" "$OUT/uci.xml" || { log "INFO installer not up yet, tapping Install again"; tap "Install"; sleep 5; dump uci; }
 if grep -q 'text="Update"' "$OUT/uci.xml"; then tap "Update"; elif grep -q 'text="Install"' "$OUT/uci.xml"; then tap "Install"; fi
 for i in $(seq 1 36); do dump ucd2; grep -qE "App updated|App installed" "$OUT/ucd2.xml" && break; sleep 5; done
 shot 100-update-done
@@ -225,7 +294,7 @@ dump ucv
 grep -q "v${NTAG#v}" "$OUT/ucv.xml" && log "PASS app runs $NTAG after self-update" || log "FAIL version after self-update not $NTAG"
 fatal update
 
-log "== 19 the previous release's own checker self-updates to $NTAG"
+log "== 20 the previous release's own checker self-updates to $NTAG"
 # Installs the OLD build again and runs its built-in Check for updates against
 # the live latest release, proving phones on older versions reach the new
 # single-Lite-APK release in-app (the old checker has no exact-match logic).

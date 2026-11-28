@@ -1296,6 +1296,9 @@ content.addView(sectionLabel("PLAYBACK"));
     protected void onResume() {
         super.onResume();
         stopService(new Intent(this, PlaybackService.class));
+        // Returning from the unknown-apps permission screen: if an install was
+        // waiting, UpdateManager launches the system installer directly, once.
+        UpdateManager.get(this).onHostResume(this);
     }
 
     @Override
@@ -1344,6 +1347,18 @@ content.addView(sectionLabel("PLAYBACK"));
     }
 
     // --- Check for updates -------------------------------------------------
+    // The dialog only renders UpdateManager's process-wide state: closing it
+    // never cancels a download and reopening it never restarts one.
+
+    private String currentVersionForUpdate() {
+        String fake = getIntent().getStringExtra("tubify_fake_version");
+        if (fake != null) return fake;
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "0";
+        }
+    }
 
     private void showUpdateDialog() {
         final Dialog d = new Dialog(this);
@@ -1404,96 +1419,77 @@ content.addView(sectionLabel("PLAYBACK"));
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         }
-        d.show();
 
-        final java.io.File apkFile = new java.io.File(getCacheDir(), "updates/tubify-update.apk");
-        final String[] pendingUrl = new String[1];
-        final String[] pendingTag = new String[1];
-        final Runnable[] startCheck = new Runnable[1];
-        final Runnable[] startDownload = new Runnable[1];
-
-        startCheck[0] = () -> {
-            status.setText("Checking for updates...");
-            bar.setVisibility(View.GONE);
-            action.setVisibility(View.GONE);
-            String fakeVersion = getIntent().getStringExtra("tubify_fake_version");
-            String current = fakeVersion;
-            if (current == null) {
-                try {
-                    current = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-                } catch (Exception e) {
-                    current = "0";
-                }
-            }
-            UpdateChecker.check(current, new UpdateChecker.CheckListener() {
-                @Override
-                public void onLatest() {
+        final UpdateManager um = UpdateManager.get(this);
+        UpdateManager.slowDownloadForTesting = getIntent().hasExtra("tubify_slow_download");
+        final UpdateManager.Listener listener = () -> {
+            String t = um.getTag() == null ? "" : um.getTag();
+            switch (um.getState()) {
+                case IDLE:
+                case CHECKING:
+                    status.setText("Checking for updates...");
+                    bar.setVisibility(View.GONE);
+                    action.setVisibility(View.GONE);
+                    break;
+                case LATEST:
                     status.setText("You are on the latest version");
-                }
-
-                @Override
-                public void onUpdate(String tag, String assetName, String assetUrl, long sizeBytes) {
-                    pendingTag[0] = tag;
-                    pendingUrl[0] = assetUrl;
-                    String mb = sizeBytes > 0
-                            ? String.format(java.util.Locale.US, " (%.1f MB)", sizeBytes / 1048576.0)
+                    bar.setVisibility(View.GONE);
+                    action.setVisibility(View.GONE);
+                    break;
+                case AVAILABLE: {
+                    String mb = um.getSizeBytes() > 0
+                            ? String.format(java.util.Locale.US, " (%.1f MB)", um.getSizeBytes() / 1048576.0)
                             : "";
-                    status.setText("Update available: " + tag + mb);
+                    status.setText("Update available: " + t + mb);
+                    bar.setVisibility(View.GONE);
                     action.setText("Download");
                     action.setVisibility(View.VISIBLE);
-                    action.setOnClickListener(v -> startDownload[0].run());
+                    action.setOnClickListener(v -> um.startDownload());
+                    break;
                 }
-
-                @Override
-                public void onError(String message) {
-                    status.setText("Could not check for updates. Check your connection and try again.");
-                    action.setText("Retry");
+                case DOWNLOADING:
+                    bar.setVisibility(View.VISIBLE);
+                    bar.setProgress(um.getPercent());
+                    status.setText("Downloading " + t + "... " + um.getPercent() + "%");
+                    action.setText("Cancel");
                     action.setVisibility(View.VISIBLE);
-                    action.setOnClickListener(v -> startCheck[0].run());
-                }
-            });
-        };
-
-        startDownload[0] = () -> {
-            status.setText("Downloading " + pendingTag[0] + "...");
-            action.setVisibility(View.GONE);
-            bar.setProgress(0);
-            bar.setVisibility(View.VISIBLE);
-            UpdateChecker.download(pendingUrl[0], apkFile, new UpdateChecker.DownloadListener() {
-                @Override
-                public void onProgress(int percent) {
-                    bar.setProgress(percent);
-                    status.setText("Downloading " + pendingTag[0] + "... " + percent + "%");
-                }
-
-                @Override
-                public void onDone(java.io.File apk) {
+                    action.setOnClickListener(v -> um.cancelDownload());
+                    break;
+                case READY:
                     bar.setVisibility(View.GONE);
-                    status.setText("Ready to install " + pendingTag[0]);
+                    status.setText("Ready to install " + t);
                     action.setText("Install");
                     action.setVisibility(View.VISIBLE);
-                    action.setOnClickListener(v -> {
-                        if (!UpdateChecker.canInstall(MainActivity.this)) {
-                            status.setText("Allow this app to install updates on the next screen, then come back and tap Install again.");
-                            UpdateChecker.openInstallPermission(MainActivity.this);
-                        } else {
-                            UpdateChecker.install(MainActivity.this, apkFile);
-                        }
-                    });
-                }
-
-                @Override
-                public void onError(String message) {
+                    action.setOnClickListener(v -> um.onInstallClicked(MainActivity.this));
+                    break;
+                case NEED_PERMISSION:
                     bar.setVisibility(View.GONE);
-                    status.setText("Download failed. Check your connection and try again.");
+                    status.setText("Allow this app to install updates on the next screen. Installation starts by itself when you come back.");
+                    action.setText("Install");
+                    action.setVisibility(View.VISIBLE);
+                    action.setOnClickListener(v -> um.onInstallClicked(MainActivity.this));
+                    break;
+                case ERROR:
+                    bar.setVisibility(View.GONE);
+                    status.setText(um.wasDownloadError()
+                            ? "Download failed. Check your connection and try again."
+                            : "Could not check for updates. Check your connection and try again.");
                     action.setText("Retry");
                     action.setVisibility(View.VISIBLE);
-                    action.setOnClickListener(v -> startDownload[0].run());
-                }
-            });
+                    action.setOnClickListener(v -> {
+                        if (um.wasDownloadError()) {
+                            um.startDownload();
+                        } else {
+                            um.startCheck(currentVersionForUpdate());
+                        }
+                    });
+                    break;
+            }
         };
-
-        startCheck[0].run();
+        d.setOnDismissListener(di -> um.removeListener(listener));
+        d.show();
+        um.addListener(listener);
+        um.startCheck(currentVersionForUpdate());
     }
 
 }

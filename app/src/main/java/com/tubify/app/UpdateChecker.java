@@ -14,7 +14,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -36,12 +35,6 @@ public class UpdateChecker {
         void onLatest();
         /** A newer release exists and an APK asset was picked for this device. */
         void onUpdate(String tag, String assetName, String assetUrl, long sizeBytes);
-        void onError(String message);
-    }
-
-    public interface DownloadListener {
-        void onProgress(int percent);
-        void onDone(File apk);
         void onError(String message);
     }
 
@@ -123,49 +116,6 @@ public class UpdateChecker {
                 if (conn != null) conn.disconnect();
             }
         }, "update-check").start();
-    }
-
-    public static void download(final String url, final File dest, final DownloadListener listener) {
-        final Handler ui = new Handler(Looper.getMainLooper());
-        new Thread(() -> {
-            HttpURLConnection conn = null;
-            try {
-                conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setRequestProperty("User-Agent", "Tubify-update-check");
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(30000);
-                int code = conn.getResponseCode();
-                if (code != 200) throw new Exception("HTTP " + code);
-                long total = conn.getContentLength();
-                File parent = dest.getParentFile();
-                if (parent != null) parent.mkdirs();
-                try (InputStream in = conn.getInputStream();
-                     FileOutputStream out = new FileOutputStream(dest)) {
-                    byte[] buf = new byte[16384];
-                    long got = 0;
-                    int lastPct = -1;
-                    int n;
-                    while ((n = in.read(buf)) != -1) {
-                        out.write(buf, 0, n);
-                        got += n;
-                        if (total > 0) {
-                            int pct = (int) (got * 100 / total);
-                            if (pct != lastPct) {
-                                lastPct = pct;
-                                ui.post(() -> listener.onProgress(pct));
-                            }
-                        }
-                    }
-                }
-                if (total > 0 && dest.length() != total) throw new Exception("Download incomplete");
-                ui.post(() -> listener.onDone(dest));
-            } catch (Exception e) {
-                dest.delete();
-                ui.post(() -> listener.onError(friendly(e)));
-            } finally {
-                if (conn != null) conn.disconnect();
-            }
-        }, "update-download").start();
     }
 
     /** True when the app may request package installs without asking the user first. */
