@@ -197,6 +197,10 @@ jobs:
           cd out
           SIZES=""
           for f in *.apk; do SIZES="$SIZES $f: $(du -h "$f" | cut -f1)."; done
-          NOTES="Tubify v0.1.61: Cleaner release page. Tubify Lite now ships as ONE APK that works on every device (it contains no native code, so the five per-architecture copies were identical), still listed first. Tubify Full still comes per architecture: universal, arm64-v8a, armeabi-v7a, x86 and x86_64. Check for updates picks the right file on both old and new app versions. Requires Android 10+. Sizes:$SIZES"
-          gh release create v0.1.61 --title "Tubify v0.1.61" --notes "$NOTES" --latest *.apk
+          NOTES="Tubify v0.1.61: Cleaner release page. Tubify Lite now ships as ONE APK that works on every device (it contains no native code, so the five per-architecture copies were identical), still listed first. Tubify Full still comes per architecture: arm64-v8a first, then armeabi-v7a, x86, x86_64 and universal. Check for updates picks the right file on both old and new app versions. Requires Android 10+. Sizes:$SIZES"
+          # Upload arm64-v8a first so it is the first Full download on the release page.
+          gh release create v0.1.61 --title "Tubify v0.1.61" --notes "$NOTES" --latest \
+            Tubify-v0.1.61-arm64-v8a.apk Tubify-Lite-v0.1.61.apk \
+            Tubify-v0.1.61-armeabi-v7a.apk Tubify-v0.1.61-x86.apk \
+            Tubify-v0.1.61-x86_64.apk Tubify-v0.1.61-0-universal.apk
           cd ..
