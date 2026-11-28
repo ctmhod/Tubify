@@ -217,7 +217,13 @@ public class UpdateManager {
                     if (cancelRequested) throw new Exception("cancelled");
                     out.write(buf, 0, n);
                     got += n;
-                    if (slowDownloadForTesting) Thread.sleep(400);
+                    if (slowDownloadForTesting) {
+                        // QA hook: stretch the whole download to ~45 s regardless
+                        // of asset size, so a mid-download cancel is testable on
+                        // both flavors (the Lite APK is tiny).
+                        long perChunk = total > 0 ? Math.max(40, 45000L * buf.length / total) : 400;
+                        Thread.sleep(perChunk);
+                    }
                     if (total > 0) {
                         int pct = (int) (got * 100 / total);
                         if (pct != lastPct) {
