@@ -18,7 +18,7 @@ dismiss_bg_dialog(){ dump dlg; if grep -q "always run in background" "$OUT/dlg.x
 
 log "== 1 upgrade: install OLD then NEW over it"
 adb uninstall $PKG >/dev/null 2>&1
-adb install -r "$OLD" >/dev/null && log "old installed"
+OUT1=$(adb install -r "$OLD" 2>&1) && log "old installed" || { log "FAIL old install: $OUT1"; }
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 20; fatal old
 adb install -r "$NEW" >/dev/null && log "PASS upgrade install over old"
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; sleep $W; fatal upgrade
@@ -230,7 +230,7 @@ log "== 19 the previous release's own checker self-updates to $NTAG"
 # the live latest release, proving phones on older versions reach the new
 # single-Lite-APK release in-app (the old checker has no exact-match logic).
 adb uninstall $PKG >/dev/null 2>&1
-adb install -r "$OLD" >/dev/null && log "old build installed for self-update test"
+OUT2=$(adb install -r "$OLD" 2>&1) && log "old build installed for self-update test" || log "FAIL old build install: $OUT2"
 log "dumpsys versionName before self-update: $(pkgversion)"
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true >/dev/null; sleep $W
