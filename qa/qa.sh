@@ -12,6 +12,9 @@ tap(){ for i in 1 2 3 4 5; do dump cur; if P=$(python3 "$(dirname "$0")/tap.py" 
 checked(){ dump c; grep -o 'checked="true"' "$OUT/c.xml" | wc -l; }
 launch_settings(){ adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity -e tubify_theme "$1" --ez tubify_open_settings true >/dev/null; sleep $W; }
 fatal(){ adb logcat -d > "$OUT/logcat-$1.txt"; if grep -A2 "FATAL EXCEPTION" "$OUT/logcat-$1.txt" | grep -q "Process: $PKG"; then log "FAIL $1 FATAL EXCEPTION"; grep -A8 "FATAL EXCEPTION" "$OUT/logcat-$1.txt" | head -20 >> "$R"; else log "PASS $1 no fatal exception"; fi; adb logcat -c; }
+wait_for_text(){ for i in $(seq 1 12); do dump wft; grep -q "$1" "$OUT/wft.xml" && return 0; sleep 5; done; return 1; }
+pkgversion(){ adb shell dumpsys package $PKG 2>/dev/null | grep -m1 -o 'versionName=[^ ]*' | cut -d= -f2; }
+dismiss_bg_dialog(){ dump dlg; if grep -q "always run in background" "$OUT/dlg.xml"; then tap "Deny"; sleep 1; fi; }
 
 log "== 1 upgrade: install OLD then NEW over it"
 adb uninstall $PKG >/dev/null 2>&1
@@ -214,7 +217,10 @@ shot 100-update-done
 grep -qE "App updated|App installed" "$OUT/ucd2.xml" && log "PASS system installer installed the downloaded update" || log "FAIL system update did not complete"
 grep -qE "text="Done"" "$OUT/ucd2.xml" && tap "Done"; sleep 2
 adb shell am force-stop $PKG
+for i in 1 2 3 4 5 6; do V=$(pkgversion); [ "$V" = "${NTAG#v}" ] && break; sleep 10; done
+log "dumpsys versionName after self-update: $V (want ${NTAG#v})"
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true >/dev/null; sleep $W
+dismiss_bg_dialog
 dump ucv
 grep -q "v${NTAG#v}" "$OUT/ucv.xml" && log "PASS app runs $NTAG after self-update" || log "FAIL version after self-update not $NTAG"
 fatal update
@@ -225,8 +231,10 @@ log "== 19 the previous release's own checker self-updates to $NTAG"
 # single-Lite-APK release in-app (the old checker has no exact-match logic).
 adb uninstall $PKG >/dev/null 2>&1
 adb install -r "$OLD" >/dev/null && log "old build installed for self-update test"
+log "dumpsys versionName before self-update: $(pkgversion)"
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true >/dev/null; sleep $W
+wait_for_text "tweaks apply instantly" || log "INFO old app settings slow to appear"
 adb shell input swipe 160 500 160 100 300; sleep 1
 tap "Check for updates"; sleep 14; dump ou1; shot 101-old-update-available
 grep -q "Update available: $NTAG" "$OUT/ou1.xml" && log "PASS old app sees update $NTAG" || log "FAIL old app did not see $NTAG"
@@ -246,7 +254,11 @@ shot 105-old-update-done
 grep -qE "App updated|App installed" "$OUT/oud2.xml" && log "PASS old app self-installed the update" || log "FAIL old app self-update did not complete"
 grep -qE 'text="Done"' "$OUT/oud2.xml" && tap "Done"; sleep 2
 adb shell am force-stop $PKG
+for i in 1 2 3 4 5 6; do V=$(pkgversion); [ "$V" = "${NTAG#v}" ] && break; sleep 10; done
+log "dumpsys versionName after old-app self-update: $V (want ${NTAG#v})"
+[ "$V" = "${NTAG#v}" ] && log "PASS package manager reports $NTAG after old-app self-update" || log "FAIL package manager still on $V after old-app self-update"
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true >/dev/null; sleep $W
+dismiss_bg_dialog
 dump ouv
 grep -q "v${NTAG#v}" "$OUT/ouv.xml" && log "PASS old app runs $NTAG after self-update" || log "FAIL old app not on $NTAG after self-update"
 fatal oldselfupdate
