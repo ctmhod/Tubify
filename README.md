@@ -12,7 +12,7 @@ A minimal YouTube client for Android in two flavors. No ads, no Shorts, no sugge
 |---|---|---|
 | Engine | GeckoView (real Firefox engine) | Android WebView |
 | Ad blocking | uBlock Origin, installed from addons.mozilla.org on first run | Built-in request blocking (weaker, no filter lists) |
-| Size | ~87-95 MB per ABI (~239 MB universal) | ~170 KB |
+| Size | Large (includes the Firefox engine) | Very small |
 | Google sign-in | Works | Works |
 | Good for | Daily use | The lightest possible YouTube |
 
@@ -39,9 +39,9 @@ Requires Android 10 (API 29) or newer.
 
 1. Open [Releases](https://github.com/ctmhod/Tubify/releases) and pick the latest version.
 2. Download the right APK (the universal files come first on the release page; Tubify Lite is one all-device APK):
-   - **Tubify-Lite-vX.Y.Z.apk** - the tiny WebView build (~170 KB); one file that works on every device (it has no native code)
-   - **Tubify-vX.Y.Z-all-universal.apk** - Full build, works on every device; large (~239 MB, GeckoView inside)
-   - **Tubify-vX.Y.Z-arm64-v8a.apk** - Full build for most phones from the last years (~90 MB, much smaller than universal)
+   - **Tubify-Lite-vX.Y.Z.apk** - the tiny WebView build; one file that works on every device (it has no native code)
+   - **Tubify-vX.Y.Z-all-universal.apk** - Full build, works on every device; large (GeckoView inside)
+   - **Tubify-vX.Y.Z-arm64-v8a.apk** - Full build for most phones from the last years (much smaller than universal)
    - **Tubify-vX.Y.Z-armeabi-v7a.apk** - Full build for older 32-bit phones
    - **Tubify-vX.Y.Z-x86.apk** and **Tubify-vX.Y.Z-x86_64.apk** - Full build for x86 devices and emulators
 3. Open the APK and allow "install unknown apps" when Android asks.
@@ -50,7 +50,7 @@ Requires Android 10 (API 29) or newer.
 ### "App not installed"?
 
 - **Uninstall the old Tubify first.** Early test builds may carry a different signing key, and Android refuses cross-key updates. Your in-app toggles reset; nothing else is lost.
-- **Free space.** The universal APK needs roughly 1 GB free to install (Galaxy Tab A6 owners: the arm64-v8a build needs much less).
+- **Free space.** Make sure the phone has enough free storage. The universal APK is large; the arm64-v8a build needs much less.
 - **Don't downgrade.** Uninstall first if you must go back to an older version.
 
 ## Notes
@@ -58,6 +58,7 @@ Requires Android 10 (API 29) or newer.
 - Tubify is a web wrapper around [m.youtube.com](https://m.youtube.com) with extensions. Using it is subject to the [YouTube Terms of Service](https://www.youtube.com/t/terms).
 - Tubify is not affiliated with, sponsored or endorsed by YouTube or Google. "YouTube" is a trademark of Google LLC.
 - Tubify Lite depends on the system WebView and needs a WebView provider (Chrome) installed; its Google sign-in and ad blocking are less reliable by design.
+- Sponsor skipping uses segment data from [SponsorBlock](https://sponsor.ajay.app) by Ajay Ramachandran, licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 ## Build
 

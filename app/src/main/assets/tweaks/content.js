@@ -144,9 +144,13 @@ const LOGO_SEL =
   "ytm-topbar-logo-renderer, c3-topbar-logo, " +
   "ytm-mobile-topbar-renderer #logo, a#logo, .mobile-topbar-logo";
 
+// Used only when none of the selectors above match (YouTube markup change).
+const LOGO_FALLBACK_SEL =
+  "ytm-home-logo, ytm-mobile-topbar-renderer a[href='/'], header a[href='/']";
+
 function insertGear() {
   if (document.getElementById(GEAR_ID)) return true;
-  const logo = document.querySelector(LOGO_SEL);
+  const logo = document.querySelector(LOGO_SEL) || document.querySelector(LOGO_FALLBACK_SEL);
   if (!logo || !logo.parentNode) return false;
   const btn = document.createElement("button");
   btn.id = GEAR_ID;
