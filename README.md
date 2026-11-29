@@ -49,8 +49,8 @@ Requires Android 10 (API 29) or newer.
 
 ### "App not installed"?
 
-- **Uninstall the old Tubify first.** Early test builds may carry a different signing key, and Android refuses cross-key updates. Your in-app toggles reset; nothing else is lost.
-- **Free space.** Make sure the phone has enough free storage. The universal APK is large; the arm64-v8a build needs much less.
+- **Uninstall the old version first.** Older test builds were signed with a different key, so Android won't update over them. Your settings reset; nothing else is lost.
+- **Use the build made for your phone.** The all-universal APK works on every device. If it won't install, pick the one for your CPU: arm64-v8a for most phones, armeabi-v7a for older 32-bit phones, x86 or x86_64 for emulators and x86 devices.
 - **Don't downgrade.** Uninstall first if you must go back to an older version.
 
 ## Notes
