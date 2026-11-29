@@ -776,29 +776,13 @@ public class MainActivity extends Activity {
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         content.addView(title);
 
-        TextView subtitle = new TextView(this);
-        String ver = "";
-        try {
-            ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (Exception ignored) {
-        }
-        subtitle.setText("v" + ver + " - tweaks apply instantly");
-        subtitle.setTextColor(COL_TEXT2);
-        subtitle.setTextSize(14);
-        subtitle.setPadding(0, dp(2), 0, dp(14));
-        content.addView(subtitle);
+        title.setPadding(0, 0, 0, dp(16));
 
         content.addView(sectionLabel("BLOCKING"));
         content.addView(settingRow("adblock", "Block ads", "Blocks ads on YouTube",
                 mPrefs.getBoolean("adblock", true), (checked) -> mPendingToggles.put("adblock", checked)));
         content.addView(settingRow("sponsors", "Block sponsors", "Skips sponsor segments inside videos",
                 mPrefs.getBoolean("sponsors", true), (checked) -> mPendingToggles.put("sponsors", checked)));
-        TextView sbNote = new TextView(this);
-        sbNote.setText("Segment data from SponsorBlock (sponsor.ajay.app), CC BY-NC-SA 4.0");
-        sbNote.setTextColor(COL_TEXT2);
-        sbNote.setTextSize(12);
-        sbNote.setPadding(dp(4), dp(2), dp(4), dp(6));
-        content.addView(sbNote);
 
 content.addView(sectionLabel("PLAYBACK"));
         content.addView(settingRow("bgplay", "Background playback", "Keeps playing when you leave the app or turn off the screen",
@@ -806,13 +790,13 @@ content.addView(sectionLabel("PLAYBACK"));
 
         content.addView(sectionLabel("INTERFACE"));
         content.addView(themeRow(dialog));
-        content.addView(settingRow("shorts", "Hide Shorts", null,
+        content.addView(settingRow("shorts", "Hide Shorts", "Removes Shorts from feeds and search",
                 mPrefs.getBoolean("shorts", false),
                 (checked) -> mPendingToggles.put("shorts", checked)));
-        content.addView(settingRow("suggestions", "Hide suggestions", null,
+        content.addView(settingRow("suggestions", "Hide suggestions", "Hides suggested videos next to the player",
                 mPrefs.getBoolean("suggestions", false),
                 (checked) -> mPendingToggles.put("suggestions", checked)));
-        content.addView(settingRow("comments", "Hide comments", null,
+        content.addView(settingRow("comments", "Hide comments", "Hides the comments under videos",
                 mPrefs.getBoolean("comments", false),
                 (checked) -> mPendingToggles.put("comments", checked)));
         content.addView(settingRow("home", "Hide home feed", "Start on a blank home",
