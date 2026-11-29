@@ -1339,4 +1339,4 @@ content.addView(sectionLabel("PLAYBACK"));
         um.startCheck(currentVersionForUpdate());
     }
 
-    }
+}
