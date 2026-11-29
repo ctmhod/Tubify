@@ -3,7 +3,5 @@
     <item android:drawable="@android:color/black" />
     <item
         android:drawable="@drawable/ic_launcher_foreground"
-        android:gravity="center"
-        android:width="108dp"
-        android:height="108dp" />
+        android:gravity="center" />
 </layer-list>
