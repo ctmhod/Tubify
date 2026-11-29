@@ -114,6 +114,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        setTheme(android.R.style.Theme_Material_NoActionBar_Fullscreen);
         super.onCreate(savedInstanceState);
         ErrLog.init(this);
         logPreviousExits();
