@@ -44,6 +44,12 @@ public class MainActivity extends Activity {
             0xFF14161D, 0xFF5A6072, 0xFFFF4444};
     private int COL_BASE, COL_CARD, COL_BORDER, COL_TEXT, COL_TEXT2, COL_ACCENT;
 
+    // Settings sheet staging: toggles and theme apply only when Done is pressed.
+    private final java.util.HashMap<String, Boolean> mPendingToggles = new java.util.HashMap<>();
+    private final java.util.HashMap<String, Switch> mSettingSwitches = new java.util.HashMap<>();
+    private String mPendingTheme = null;
+    private TextView mThemeSubtitle = null;
+
     private boolean isDark() {
         String t = mPrefs.getString("theme", "auto");
         if (t.equals("dark")) return true;
@@ -351,6 +357,9 @@ public class MainActivity extends Activity {
     // the tweaks extension next to the logo.
 
     private void showSettings() {
+        mPendingToggles.clear();
+        mPendingTheme = null;
+        mSettingSwitches.clear();
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
@@ -361,7 +370,7 @@ public class MainActivity extends Activity {
         float sheetR = dp(28);
         sheetBg.setCornerRadii(new float[]{sheetR, sheetR, sheetR, sheetR, 0, 0, 0, 0});
         sheet.setBackground(sheetBg);
-        sheet.setPadding(dp(22), dp(12), dp(22), dp(32));
+        sheet.setPadding(dp(22), dp(12), dp(22), dp(84));
         View handle = new View(this);
         GradientDrawable handleBg = new GradientDrawable();
         handleBg.setColor(COL_BORDER);
@@ -400,22 +409,10 @@ public class MainActivity extends Activity {
         content.addView(subtitle);
 
         content.addView(sectionLabel("BLOCKING"));
-        content.addView(settingRow(dialog, "Block ads", "Blocks ads on YouTube",
-                mPrefs.getBoolean("adblock", true), (checked) -> {
-                    mPrefs.edit().putBoolean("adblock", checked)
-                            .putBoolean("adguard", false).putBoolean("abp", false).apply();
-                    syncBlockers();
-                    // The extension switch is asynchronous; reload once it has applied.
-                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                        if (mSession != null) mSession.reload();
-                    }, 900);
-                }));
-        content.addView(settingRow(dialog, "Block sponsors", "Skips sponsor segments inside videos",
-                mPrefs.getBoolean("sponsors", true), (checked) -> {
-                    mPrefs.edit().putBoolean("sponsors", checked).apply();
-                    sendTweaksSettings();
-                    reloadSoon();
-                }));
+        content.addView(settingRow(dialog, "adblock", "Block ads", "Blocks ads on YouTube",
+                mPrefs.getBoolean("adblock", true), (checked) -> mPendingToggles.put("adblock", checked)));
+        content.addView(settingRow(dialog, "sponsors", "Block sponsors", "Skips sponsor segments inside videos",
+                mPrefs.getBoolean("sponsors", true), (checked) -> mPendingToggles.put("sponsors", checked)));
         TextView sbNote = new TextView(this);
         sbNote.setText("Segment data from SponsorBlock (sponsor.ajay.app), CC BY-NC-SA 4.0");
         sbNote.setTextColor(COL_TEXT2);
@@ -424,49 +421,50 @@ public class MainActivity extends Activity {
         content.addView(sbNote);
 
 content.addView(sectionLabel("PLAYBACK"));
-        content.addView(settingRow(dialog, "Background playback", "Keeps playing when you leave the app or turn off the screen",
-                mPrefs.getBoolean("bgplay", false), (checked) -> {
-                    mPrefs.edit().putBoolean("bgplay", checked).apply();
-                    sendTweaksSettings();
-                    if (checked) askBgPermissions();
-                    reloadSoon();
-                }));
+        content.addView(settingRow(dialog, "bgplay", "Background playback", "Keeps playing when you leave the app or turn off the screen",
+                mPrefs.getBoolean("bgplay", false), (checked) -> mPendingToggles.put("bgplay", checked)));
 
         content.addView(sectionLabel("INTERFACE"));
         content.addView(themeRow(dialog));
-        content.addView(settingRow(dialog, "Hide Shorts", null,
+        content.addView(settingRow(dialog, "shorts", "Hide Shorts", null,
                 mPrefs.getBoolean("shorts", false),
-                (checked) -> setTweak("shorts", checked)));
-        content.addView(settingRow(dialog, "Hide suggestions", null,
+                (checked) -> mPendingToggles.put("shorts", checked)));
+        content.addView(settingRow(dialog, "suggestions", "Hide suggestions", null,
                 mPrefs.getBoolean("suggestions", false),
-                (checked) -> setTweak("suggestions", checked)));
-        content.addView(settingRow(dialog, "Hide comments", null,
+                (checked) -> mPendingToggles.put("suggestions", checked)));
+        content.addView(settingRow(dialog, "comments", "Hide comments", null,
                 mPrefs.getBoolean("comments", false),
-                (checked) -> setTweak("comments", checked)));
-        content.addView(settingRow(dialog, "Hide home feed", "Start on a blank home",
+                (checked) -> mPendingToggles.put("comments", checked)));
+        content.addView(settingRow(dialog, "home", "Hide home feed", "Start on a blank home",
                 mPrefs.getBoolean("home", false),
-                (checked) -> setTweak("home", checked)));
+                (checked) -> mPendingToggles.put("home", checked)));
 
         content.addView(actionRow("Reset to defaults", "Auto theme, ads and sponsors blocked, nothing hidden", () -> {
-            mPrefs.edit().putString("theme", "auto").putBoolean("adblock", true).putBoolean("sponsors", true)
-                    .putBoolean("adguard", false).putBoolean("abp", false)
-                    .putBoolean("shorts", false).putBoolean("suggestions", false)
-                    .putBoolean("comments", false).putBoolean("home", false).putBoolean("bgplay", false).apply();
-            resolveTheme();
-            applyYtTheme();
-            syncBlockers();
-            sendTweaksSettings();
-            reloadSoon();
-            dialog.dismiss();
-            showSettings();
+            mPendingToggles.put("adblock", true);
+            mPendingToggles.put("sponsors", true);
+            mPendingToggles.put("adguard", false);
+            mPendingToggles.put("abp", false);
+            mPendingToggles.put("shorts", false);
+            mPendingToggles.put("suggestions", false);
+            mPendingToggles.put("comments", false);
+            mPendingToggles.put("home", false);
+            mPendingToggles.put("bgplay", false);
+            mPendingTheme = "auto";
+            for (java.util.Map.Entry<String, Boolean> e : mPendingToggles.entrySet()) {
+                Switch sw = mSettingSwitches.get(e.getKey());
+                if (sw != null) sw.setChecked(e.getValue());
+            }
+            updateThemeRowSubtitle();
         }));
 
         content.addView(sectionLabel("ABOUT"));
-        content.addView(actionRow("Check for updates", "Look for a newer version and install it", this::showUpdateDialog));
-
-        content.addView(sectionLabel("DEVELOPER"));
-        content.addView(linkRow(dialog, "Releases", "Latest APKs", "https://github.com/ctmhod/Tubify/releases"));
-        content.addView(linkRow(dialog, "Developer", "@ctmhod on Telegram", "https://t.me/ctmhod"));
+        content.addView(actionRow("Check updates", "Look for a newer version and install it", this::showUpdateDialog));
+        content.addView(linkRow(dialog, "Source code", "github.com/ctmhod/Tubify", "https://github.com/ctmhod/Tubify"));
+        content.addView(linkRow(dialog, "Report issue", "github.com/ctmhod/Tubify/issues", "https://github.com/ctmhod/Tubify/issues"));
+        content.addView(linkRow(dialog, "Contact developer", "@ctmhod on Telegram", "https://t.me/ctmhod"));
+        // The error log (with diagnostics in Tubify Full) shows only on phones with Android Developer options enabled.
+        if (android.provider.Settings.Global.getInt(getContentResolver(),
+                android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1) {
         TextView errRow = new TextView(this);
         errRow.setText("Error log");
         errRow.setTextColor(COL_TEXT);
@@ -487,33 +485,36 @@ content.addView(sectionLabel("PLAYBACK"));
             dialog.dismiss();
             showErrorLog();
         });
-        content.addView(linkRow(dialog, "Source code", "github.com/ctmhod/Tubify", "https://github.com/ctmhod/Tubify"));
-        content.addView(linkRow(dialog, "Report an issue", "github.com/ctmhod/Tubify/issues", "https://github.com/ctmhod/Tubify/issues"));
-
-        content.addView(sectionLabel("DIAGNOSTICS"));
-        TextView diag = new TextView(this);
-        diag.setText(buildDiagnostics());
-        diag.setTextColor(COL_TEXT2);
-        diag.setTextSize(13);
-        diag.setPadding(dp(4), 0, dp(4), dp(4));
-        content.addView(diag);
+        }
 
         TextView done = new TextView(this);
         done.setText("Done");
-        done.setTextColor(COL_ACCENT);
+        done.setTextColor(Color.WHITE);
         done.setTextSize(16);
         done.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         done.setGravity(Gravity.CENTER);
-        done.setPadding(dp(20), dp(14), dp(20), dp(14));
+        done.setPadding(dp(26), dp(13), dp(26), dp(13));
         done.setMinimumHeight(dp(48));
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dlp.gravity = Gravity.END;
-        dlp.topMargin = dp(6);
-        content.addView(done, dlp);
-        done.setOnClickListener(v -> dialog.dismiss());
+        GradientDrawable doneBg = new GradientDrawable();
+        doneBg.setColor(COL_ACCENT);
+        doneBg.setCornerRadius(dp(24));
+        done.setBackground(doneBg);
+        done.setElevation(dp(6));
+        done.setOnClickListener(v -> {
+            applyPendingSettings();
+            dialog.dismiss();
+        });
 
-        dialog.setContentView(sheet);
+        FrameLayout frame = new FrameLayout(this);
+        frame.addView(sheet, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flp.gravity = Gravity.BOTTOM | Gravity.END;
+        flp.rightMargin = dp(20);
+        flp.bottomMargin = dp(16);
+        frame.addView(done, flp);
+        dialog.setContentView(frame);
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -549,6 +550,44 @@ content.addView(sectionLabel("PLAYBACK"));
     }
 
 
+    private void updateThemeRowSubtitle() {
+        if (mThemeSubtitle == null) return;
+        String cur = mPendingTheme != null ? mPendingTheme : mPrefs.getString("theme", "auto");
+        mThemeSubtitle.setText(cur.equals("dark") ? "Dark"
+                : cur.equals("light") ? "Light" : "Auto (follow system)");
+    }
+
+    // Applies the staged settings (Done pressed) and refreshes the page once.
+    private void applyPendingSettings() {
+        if (mPendingToggles.isEmpty() && mPendingTheme == null) return;
+        SharedPreferences.Editor ed = mPrefs.edit();
+        for (java.util.Map.Entry<String, Boolean> e : mPendingToggles.entrySet())
+            ed.putBoolean(e.getKey(), e.getValue());
+        if (mPendingTheme != null) ed.putString("theme", mPendingTheme);
+        ed.apply();
+        boolean adblockChanged = mPendingToggles.containsKey("adblock");
+        if (adblockChanged) {
+            mPrefs.edit().putBoolean("adguard", false).putBoolean("abp", false).apply();
+            syncBlockers();
+        }
+        if (mPendingToggles.getOrDefault("bgplay", false)) askBgPermissions();
+        if (mPendingTheme != null) {
+            resolveTheme();
+            applyYtTheme();
+        }
+        sendTweaksSettings();
+        if (adblockChanged) {
+            // The extension switch is asynchronous; reload once it has applied.
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                if (mSession != null) mSession.reload();
+            }, 900);
+        } else {
+            reloadSoon();
+        }
+        mPendingToggles.clear();
+        mPendingTheme = null;
+    }
+
     private View themeRow(final Dialog dialog) {
         String cur = mPrefs.getString("theme", "auto");
         String sub = cur.equals("dark") ? "Dark"
@@ -570,6 +609,7 @@ content.addView(sectionLabel("PLAYBACK"));
         row.addView(t);
         TextView s = new TextView(this);
         s.setText(sub);
+        mThemeSubtitle = s;
         s.setTextColor(COL_TEXT2);
         s.setTextSize(13);
         s.setPadding(0, dp(2), 0, 0);
@@ -612,13 +652,9 @@ content.addView(sectionLabel("PLAYBACK"));
             opt.setGravity(Gravity.CENTER_VERTICAL);
             box.addView(opt);
             opt.setOnClickListener(v -> {
-                mPrefs.edit().putString("theme", keys[idx]).apply();
-                resolveTheme();
-                applyYtTheme();
-                if (mSession != null) mSession.reload();
+                mPendingTheme = keys[idx];
+                updateThemeRowSubtitle();
                 dialog.dismiss();
-                settingsDialog.dismiss();
-                showSettings();
             });
         }
         dialog.setContentView(box);
@@ -715,7 +751,7 @@ content.addView(sectionLabel("PLAYBACK"));
         void onToggle(boolean checked);
     }
 
-    private View settingRow(Dialog dialog, String title, String subtitle,
+    private View settingRow(Dialog dialog, String key, String title, String subtitle,
             boolean checked, ToggleHandler handler) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -749,6 +785,7 @@ content.addView(sectionLabel("PLAYBACK"));
         row.addView(texts, tlp);
 
         Switch sw = new Switch(this);
+        mSettingSwitches.put(key, sw);
         sw.setShowText(false);
         sw.setSwitchMinWidth(dp(54));
         sw.setThumbTintList(new ColorStateList(
@@ -952,6 +989,13 @@ content.addView(sectionLabel("PLAYBACK"));
         title.setTextSize(19);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         box.addView(title);
+
+        TextView diag = new TextView(this);
+        diag.setText(buildDiagnostics());
+        diag.setTextColor(COL_TEXT2);
+        diag.setTextSize(13);
+        diag.setPadding(0, dp(6), 0, dp(4));
+        box.addView(diag);
 
         TextView body = new TextView(this);
         body.setText(ErrLog.read());
@@ -1295,4 +1339,4 @@ content.addView(sectionLabel("PLAYBACK"));
         um.startCheck(currentVersionForUpdate());
     }
 
-}
+    }
