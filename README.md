@@ -26,8 +26,8 @@ A minimal YouTube client for Android in two flavors. No ads, no Shorts, no sugge
   - Hide comments
 - Theme: follows the system by default, or force dark/light in the settings sheet
 - Black launch screen with the Tubify icon while the app starts
-- Settings sheet with in-app diagnostics: tweaks extension state, app bridge, uBlock Origin state and the last error
-- Built-in error log, plus links to the latest releases, the source code and issue reporting under DEVELOPER
+- One About section in settings: check for updates, source code, issue reporting and developer contact
+- Built-in error log (with diagnostics in Full: tweaks extension state, app bridge, uBlock Origin state) appears when Android Developer options are on
 - In-app updater: check for updates from the settings sheet and install the new APK in place
 - Dark, app-like (PWA) feel
 - Themed launcher icon (adaptive + monochrome)
