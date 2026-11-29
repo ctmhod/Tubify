@@ -24,8 +24,8 @@ jobs:
         with:
           name: debug-apks
           path: |
-            app/build/outputs/apk/release/*x86_64-release.apk
-            lite/build/outputs/apk/release/*x86_64-release.apk
+            app/build/outputs/apk/release/*x86_64*.apk
+            lite/build/outputs/apk/release/*x86_64*.apk
           retention-days: 1
   shots:
     needs: build
@@ -35,18 +35,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: full-api29-light, pkg: com.tubify.app, apk: app-x86_64-release.apk, api: 29, night: "no", devshot: "no", gpu: swangle_indirect, mem: 4096 }
-          - { name: full-api29-dark, pkg: com.tubify.app, apk: app-x86_64-release.apk, api: 29, night: "yes", devshot: "no", gpu: swangle_indirect, mem: 4096 }
-          - { name: full-api34-light, pkg: com.tubify.app, apk: app-x86_64-release.apk, api: 34, night: "no", devshot: "yes", gpu: swangle_indirect, mem: 4096 }
-          - { name: full-api34-dark, pkg: com.tubify.app, apk: app-x86_64-release.apk, api: 34, night: "yes", devshot: "no", gpu: swangle_indirect, mem: 4096 }
-          - { name: lite-api34-light, pkg: com.tubify.lite, apk: lite-x86_64-release.apk, api: 34, night: "no", devshot: "no", gpu: swiftshader_indirect, mem: 3072 }
+          - { name: full-api29-light, pkg: com.tubify.app, apk: 'app-x86_64*', api: 29, night: "no", devshot: "no", gpu: swangle_indirect, mem: 4096 }
+          - { name: full-api29-dark, pkg: com.tubify.app, apk: 'app-x86_64*', api: 29, night: "yes", devshot: "no", gpu: swangle_indirect, mem: 4096 }
+          - { name: full-api34-light, pkg: com.tubify.app, apk: 'app-x86_64*', api: 34, night: "no", devshot: "yes", gpu: swangle_indirect, mem: 4096 }
+          - { name: full-api34-dark, pkg: com.tubify.app, apk: 'app-x86_64*', api: 34, night: "yes", devshot: "no", gpu: swangle_indirect, mem: 4096 }
+          - { name: lite-api34-light, pkg: com.tubify.lite, apk: 'lite-x86_64*', api: 34, night: "no", devshot: "no", gpu: swiftshader_indirect, mem: 3072 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: debug-apks
           path: apks
-      - run: cp "apks/${{ matrix.apk }}" app.apk
+      - run: cp apks/${{ matrix.apk }} app.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
