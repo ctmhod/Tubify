@@ -6,29 +6,13 @@
 
 A minimal YouTube client for Android in two flavors. No ads, no Shorts, no suggestions, no comments. Just YouTube.
 
-## Screenshots
-
-Tubify v0.1.63 on an Android emulator.
-
-Tubify (Full):
-
-<p align="center">
-  <img src="docs/screenshots/full/01-search.png" width="200" alt="Quran search results inside Tubify">
-  <img src="docs/screenshots/full/02-settings-blocking.png" width="200" alt="Tubify settings: ad and sponsor blocking">
-  <img src="docs/screenshots/full/03-settings-interface.png" width="200" alt="Tubify settings: playback and interface">
-  <img src="docs/screenshots/full/04-settings-about.png" width="200" alt="Tubify settings: about and check for updates">
-  <img src="docs/screenshots/full/05-theme-chooser.png" width="200" alt="Theme chooser: auto, dark or light">
-  <img src="docs/screenshots/full/06-update-latest.png" width="200" alt="Check for updates: you are on the latest version">
-  <img src="docs/screenshots/full/07-error-log.png" width="200" alt="Tubify error log">
-</p>
-
 ## Two variants
 
 | | **Tubify** (Full) | **Tubify Lite** |
 |---|---|---|
 | Engine | GeckoView (real Firefox engine) | Android WebView |
 | Ad blocking | uBlock Origin, installed from addons.mozilla.org on first run | Built-in request blocking (weaker, no filter lists) |
-| Size | ~86-94 MB per ABI (~238 MB universal) | ~50 KB |
+| Size | ~87-95 MB per ABI (~239 MB universal) | ~170 KB |
 | Google sign-in | Works | Not available |
 | Good for | Daily use | The lightest possible YouTube |
 
@@ -40,7 +24,11 @@ Tubify (Full):
   - Hide Shorts (including the bottom-nav Shorts tab)
   - Hide suggestions / related feed
   - Hide comments
-- In-app diagnostics in the settings sheet: tweaks extension state, app bridge, uBlock Origin state and the last error
+- Theme: follows the system by default, or force dark/light in the settings sheet
+- Black launch screen with the Tubify icon while the app starts
+- Settings sheet with in-app diagnostics: tweaks extension state, app bridge, uBlock Origin state and the last error
+- Built-in error log, plus links to the latest releases, the source code and issue reporting under DEVELOPER
+- In-app updater: check for updates from the settings sheet and install the new APK in place
 - Dark, app-like (PWA) feel
 - Themed launcher icon (adaptive + monochrome)
 - Signed with the permanent Tubify release key, so updates install over old versions
@@ -52,8 +40,8 @@ Requires Android 10 (API 29) or newer.
 1. Open [Releases](https://github.com/ctmhod/Tubify/releases) and pick the latest version.
 2. Download the right APK (the universal files come first on the release page; Tubify Lite is one all-device APK):
    - **Tubify-Lite-vX.Y.Z.apk** - the tiny WebView build (~170 KB); one file that works on every device (it has no native code)
-   - **Tubify-vX.Y.Z-all-universal.apk** - Full build, works on every device; large (~240 MB, GeckoView inside)
-   - **Tubify-vX.Y.Z-arm64-v8a.apk** - Full build for most phones from the last years (~91 MB, much smaller than universal)
+   - **Tubify-vX.Y.Z-all-universal.apk** - Full build, works on every device; large (~239 MB, GeckoView inside)
+   - **Tubify-vX.Y.Z-arm64-v8a.apk** - Full build for most phones from the last years (~90 MB, much smaller than universal)
    - **Tubify-vX.Y.Z-armeabi-v7a.apk** - Full build for older 32-bit phones
    - **Tubify-vX.Y.Z-x86.apk** and **Tubify-vX.Y.Z-x86_64.apk** - Full build for x86 devices and emulators
 3. Open the APK and allow "install unknown apps" when Android asks.
