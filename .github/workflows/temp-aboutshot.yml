@@ -19,7 +19,16 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0" || true
-      - run: gradle :app:assembleRelease :lite:assembleRelease --no-daemon
+      - name: Decode keystore
+        run: |
+          mkdir -p /tmp/sign
+          echo "${{ secrets.TUBIFY_KEYSTORE_B64 }}" | base64 -d > /tmp/sign/tubify.p12
+      - name: Build
+        env:
+          TUBIFY_STORE_FILE: /tmp/sign/tubify.p12
+          TUBIFY_STORE_PASSWORD: ${{ secrets.TUBIFY_KEYSTORE_PASSWORD }}
+          TUBIFY_KEY_PASSWORD: ${{ secrets.TUBIFY_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease :lite:assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: debug-apks
