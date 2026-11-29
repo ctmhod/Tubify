@@ -96,6 +96,32 @@ public class UpdateManager {
         return assetName == null ? null : new File(updatesDir(), assetName + ".part");
     }
 
+    /**
+     * Called once per app launch: removes leftover .part files and any
+     * downloaded update APK that is not newer than the installed version (the
+     * update was installed, or the file is stale). A newer APK that was
+     * downloaded but not yet installed is kept so it can still be installed.
+     */
+    public void purgeInstalled(final String installedVersion) {
+        if (state != State.IDLE) return;
+        new Thread(() -> {
+            File[] files = updatesDir().listFiles();
+            if (files == null) return;
+            java.util.regex.Pattern p = java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+)+)");
+            for (File f : files) {
+                String n = f.getName();
+                boolean stale = n.endsWith(".part");
+                if (!stale) {
+                    java.util.regex.Matcher m = p.matcher(n);
+                    stale = !m.find() || !UpdateChecker.isNewer(m.group(1), installedVersion);
+                }
+                if (stale && f.delete()) {
+                    Log.i(TAG, "purged update file " + n);
+                }
+            }
+        }, "update-purge").start();
+    }
+
     /** True when a complete, size-verified copy of this release's APK is already on disk. */
     private boolean hasReusableApk() {
         File f = finalFile();

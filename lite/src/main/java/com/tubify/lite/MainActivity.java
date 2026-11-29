@@ -132,6 +132,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         ErrLog.init(this);
         logPreviousExits();
+        UpdateManager.get(this).purgeInstalled(installedVersionName());
         mPrefs = getSharedPreferences("tubify_lite", MODE_PRIVATE);
         String forcedTheme = getIntent().getStringExtra("tubify_theme");
         if (forcedTheme != null) mPrefs.edit().putString("theme", forcedTheme).apply();
@@ -1382,6 +1383,14 @@ content.addView(sectionLabel("PLAYBACK"));
     // --- Check for updates -------------------------------------------------
     // The dialog only renders UpdateManager's process-wide state: closing it
     // never cancels a download and reopening it never restarts one.
+
+    private String installedVersionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "0";
+        }
+    }
 
     private String currentVersionForUpdate() {
         String fake = getIntent().getStringExtra("tubify_fake_version");
