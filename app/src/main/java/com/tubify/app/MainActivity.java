@@ -464,7 +464,7 @@ content.addView(sectionLabel("PLAYBACK"));
         content.addView(actionRow("Check for updates", "Look for a newer version and install it", this::showUpdateDialog));
 
         content.addView(sectionLabel("DEVELOPER"));
-        content.addView(linkRow(dialog, "Source code", "github.com/ctmhod/Tubify", "https://github.com/ctmhod/Tubify"));
+        content.addView(linkRow(dialog, "Releases", "Latest APKs", "https://github.com/ctmhod/Tubify/releases"));
         content.addView(linkRow(dialog, "Developer", "@ctmhod on Telegram", "https://t.me/ctmhod"));
         TextView errRow = new TextView(this);
         errRow.setText("Error log");
@@ -486,7 +486,7 @@ content.addView(sectionLabel("PLAYBACK"));
             dialog.dismiss();
             showErrorLog();
         });
-        content.addView(linkRow(dialog, "Releases", "Latest APKs", "https://github.com/ctmhod/Tubify/releases"));
+        content.addView(linkRow(dialog, "Source code", "github.com/ctmhod/Tubify", "https://github.com/ctmhod/Tubify"));
         content.addView(linkRow(dialog, "Report an issue", "github.com/ctmhod/Tubify/issues", "https://github.com/ctmhod/Tubify/issues"));
 
         content.addView(sectionLabel("DIAGNOSTICS"));
