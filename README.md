@@ -13,7 +13,7 @@ A minimal YouTube client for Android in two flavors. No ads, no Shorts, no sugge
 | Engine | GeckoView (real Firefox engine) | Android WebView |
 | Ad blocking | uBlock Origin, installed from addons.mozilla.org on first run | Built-in request blocking (weaker, no filter lists) |
 | Size | ~87-95 MB per ABI (~239 MB universal) | ~170 KB |
-| Google sign-in | Works | Not available |
+| Google sign-in | Works | Works |
 | Good for | Daily use | The lightest possible YouTube |
 
 ## Features
