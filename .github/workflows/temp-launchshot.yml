@@ -19,24 +19,24 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0" || true
-      - name: Init script (force androidx.core for GeckoView debug variant)
+      - run: gradle :app:assembleRelease :lite:assembleRelease --no-daemon
+      - name: Sign x86_64 APKs with a throwaway debug key
         run: |
-          cat > /tmp/ci-init.gradle <<'EOF'
-          allprojects {
-              configurations.all {
-                  resolutionStrategy {
-                      force 'androidx.core:core:1.13.1'
-                  }
-              }
-          }
-          EOF
-      - run: gradle :app:assembleDebug :lite:assembleDebug --no-daemon -I /tmp/ci-init.gradle
+          set -e
+          keytool -genkeypair -v -keystore /tmp/debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          for f in app/build/outputs/apk/release/app-x86_64-release-unsigned.apk lite/build/outputs/apk/release/lite-x86_64-release-unsigned.apk; do
+            test -f "$f"
+            "$BT/zipalign" -f 4 "$f" "$f.aligned"
+            "$BT/apksigner" sign --ks /tmp/debug.keystore --ks-pass pass:android --out "$f.signed" "$f.aligned"
+            mv "$f.signed" "${f/-unsigned/}"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: debug-apks
           path: |
-            app/build/outputs/apk/debug/*x86_64*.apk
-            lite/build/outputs/apk/debug/*x86_64*.apk
+            app/build/outputs/apk/release/app-x86_64-release.apk
+            lite/build/outputs/apk/release/lite-x86_64-release.apk
           retention-days: 1
   shots:
     needs: build
