@@ -360,7 +360,7 @@ public class MainActivity extends Activity {
         float sheetR = dp(28);
         sheetBg.setCornerRadii(new float[]{sheetR, sheetR, sheetR, sheetR, 0, 0, 0, 0});
         sheet.setBackground(sheetBg);
-        sheet.setPadding(dp(20), dp(10), dp(20), dp(28));
+        sheet.setPadding(dp(22), dp(12), dp(22), dp(32));
         View handle = new View(this);
         GradientDrawable handleBg = new GradientDrawable();
         handleBg.setColor(COL_BORDER);
@@ -382,7 +382,7 @@ public class MainActivity extends Activity {
         TextView title = new TextView(this);
         title.setText("Tubify settings");
         title.setTextColor(COL_TEXT);
-        title.setTextSize(19);
+        title.setTextSize(21);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         content.addView(title);
 
@@ -394,7 +394,7 @@ public class MainActivity extends Activity {
         }
         subtitle.setText("v" + ver + " - tweaks apply instantly");
         subtitle.setTextColor(COL_TEXT2);
-        subtitle.setTextSize(13);
+        subtitle.setTextSize(14);
         subtitle.setPadding(0, dp(2), 0, dp(14));
         content.addView(subtitle);
 
@@ -418,7 +418,7 @@ public class MainActivity extends Activity {
         TextView sbNote = new TextView(this);
         sbNote.setText("Segment data from SponsorBlock (sponsor.ajay.app), CC BY-NC-SA 4.0");
         sbNote.setTextColor(COL_TEXT2);
-        sbNote.setTextSize(11);
+        sbNote.setTextSize(12);
         sbNote.setPadding(dp(4), dp(2), dp(4), dp(6));
         content.addView(sbNote);
 
@@ -469,18 +469,18 @@ content.addView(sectionLabel("PLAYBACK"));
         TextView errRow = new TextView(this);
         errRow.setText("Error log");
         errRow.setTextColor(COL_TEXT);
-        errRow.setTextSize(16);
+        errRow.setTextSize(17);
         GradientDrawable errBg = new GradientDrawable();
         errBg.setColor(COL_CARD);
-        errBg.setCornerRadius(dp(16));
+        errBg.setCornerRadius(dp(18));
         errBg.setStroke(dp(1), COL_BORDER);
         errRow.setBackground(errBg);
-        errRow.setPadding(dp(16), dp(12), dp(12), dp(12));
-        errRow.setMinimumHeight(dp(64));
+        errRow.setPadding(dp(18), dp(16), dp(16), dp(16));
+        errRow.setMinimumHeight(dp(72));
         errRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        elp.bottomMargin = dp(8);
+        elp.bottomMargin = dp(10);
         content.addView(errRow, elp);
         errRow.setOnClickListener(v -> {
             dialog.dismiss();
@@ -493,17 +493,18 @@ content.addView(sectionLabel("PLAYBACK"));
         TextView diag = new TextView(this);
         diag.setText(buildDiagnostics());
         diag.setTextColor(COL_TEXT2);
-        diag.setTextSize(12);
+        diag.setTextSize(13);
         diag.setPadding(dp(4), 0, dp(4), dp(4));
         content.addView(diag);
 
         TextView done = new TextView(this);
         done.setText("Done");
         done.setTextColor(COL_ACCENT);
-        done.setTextSize(15);
+        done.setTextSize(16);
         done.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         done.setGravity(Gravity.CENTER);
-        done.setPadding(dp(16), dp(12), dp(4), dp(4));
+        done.setPadding(dp(20), dp(14), dp(20), dp(14));
+        done.setMinimumHeight(dp(48));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dlp.gravity = Gravity.END;
@@ -555,26 +556,26 @@ content.addView(sectionLabel("PLAYBACK"));
         row.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(COL_CARD);
-        bg.setCornerRadius(dp(16));
+        bg.setCornerRadius(dp(18));
         bg.setStroke(dp(1), COL_BORDER);
         row.setBackground(bg);
-        row.setPadding(dp(16), dp(12), dp(12), dp(12));
-        row.setMinimumHeight(dp(64));
+        row.setPadding(dp(18), dp(16), dp(16), dp(16));
+        row.setMinimumHeight(dp(72));
         row.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(this);
         t.setText("Theme");
         t.setTextColor(COL_TEXT);
-        t.setTextSize(16);
+        t.setTextSize(17);
         row.addView(t);
         TextView s = new TextView(this);
         s.setText(sub);
         s.setTextColor(COL_TEXT2);
-        s.setTextSize(12);
+        s.setTextSize(13);
         s.setPadding(0, dp(2), 0, 0);
         row.addView(s);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(8);
+        lp.bottomMargin = dp(10);
         row.setLayoutParams(lp);
         row.setOnClickListener(v -> showThemeChooser(dialog));
         return row;
@@ -587,15 +588,15 @@ content.addView(sectionLabel("PLAYBACK"));
         box.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable boxBg = new GradientDrawable();
         boxBg.setColor(COL_BASE);
-        boxBg.setCornerRadius(dp(16));
+        boxBg.setCornerRadius(dp(18));
         box.setBackground(boxBg);
-        box.setPadding(dp(20), dp(14), dp(20), dp(14));
+        box.setPadding(dp(22), dp(18), dp(22), dp(18));
         TextView title = new TextView(this);
         title.setText("Theme");
         title.setTextColor(COL_TEXT);
-        title.setTextSize(17);
+        title.setTextSize(19);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setPadding(0, 0, 0, dp(6));
+        title.setPadding(0, 0, 0, dp(10));
         box.addView(title);
         final String[] keys = {"auto", "dark", "light"};
         final String[] names = {"Auto (follow system)", "Dark", "Light"};
@@ -604,8 +605,10 @@ content.addView(sectionLabel("PLAYBACK"));
             TextView opt = new TextView(this);
             opt.setText(names[i]);
             opt.setTextColor(COL_TEXT);
-            opt.setTextSize(15);
-            opt.setPadding(dp(8), dp(10), dp(8), dp(10));
+            opt.setTextSize(16);
+            opt.setPadding(dp(12), dp(14), dp(12), dp(14));
+            opt.setMinimumHeight(dp(48));
+            opt.setGravity(Gravity.CENTER_VERTICAL);
             box.addView(opt);
             opt.setOnClickListener(v -> {
                 mPrefs.edit().putString("theme", keys[idx]).apply();
@@ -621,6 +624,8 @@ content.addView(sectionLabel("PLAYBACK"));
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int dlgWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.90f);
+            w.setLayout(dlgWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         dialog.show();
     }
@@ -631,26 +636,26 @@ content.addView(sectionLabel("PLAYBACK"));
         row.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(COL_CARD);
-        bg.setCornerRadius(dp(16));
+        bg.setCornerRadius(dp(18));
         bg.setStroke(dp(1), COL_BORDER);
         row.setBackground(bg);
-        row.setPadding(dp(16), dp(12), dp(12), dp(12));
-        row.setMinimumHeight(dp(64));
+        row.setPadding(dp(18), dp(16), dp(16), dp(16));
+        row.setMinimumHeight(dp(72));
         row.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(this);
         t.setText(title);
         t.setTextColor(COL_TEXT);
-        t.setTextSize(16);
+        t.setTextSize(17);
         row.addView(t);
         TextView s = new TextView(this);
         s.setText(subtitle);
         s.setTextColor(COL_TEXT2);
-        s.setTextSize(12);
+        s.setTextSize(13);
         s.setPadding(0, dp(2), 0, 0);
         row.addView(s);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(8);
+        lp.bottomMargin = dp(10);
         row.setLayoutParams(lp);
         row.setOnClickListener(v -> action.run());
         return row;
@@ -661,28 +666,28 @@ content.addView(sectionLabel("PLAYBACK"));
         row.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(COL_CARD);
-        bg.setCornerRadius(dp(16));
+        bg.setCornerRadius(dp(18));
         bg.setStroke(dp(1), COL_BORDER);
         row.setBackground(bg);
-        row.setPadding(dp(16), dp(12), dp(12), dp(12));
-        row.setMinimumHeight(dp(64));
+        row.setPadding(dp(18), dp(16), dp(16), dp(16));
+        row.setMinimumHeight(dp(72));
         row.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(this);
         t.setText(title);
         t.setTextColor(COL_TEXT);
-        t.setTextSize(16);
+        t.setTextSize(17);
         row.addView(t);
         if (subtitle != null) {
             TextView s = new TextView(this);
             s.setText(subtitle);
             s.setTextColor(COL_TEXT2);
-            s.setTextSize(12);
+            s.setTextSize(13);
             s.setPadding(0, dp(2), 0, 0);
             row.addView(s);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(8);
+        lp.bottomMargin = dp(10);
         row.setLayoutParams(lp);
         row.setOnClickListener(v -> {
             dialog.dismiss();
@@ -698,10 +703,10 @@ content.addView(sectionLabel("PLAYBACK"));
         TextView label = new TextView(this);
         label.setText(text);
         label.setTextColor(COL_ACCENT);
-        label.setTextSize(12);
+        label.setTextSize(13);
         label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         label.setLetterSpacing(0.08f);
-        label.setPadding(dp(2), dp(8), 0, dp(6));
+        label.setPadding(dp(4), dp(10), 0, dp(8));
         return label;
     }
 
@@ -716,11 +721,11 @@ content.addView(sectionLabel("PLAYBACK"));
         row.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable rowBg = new GradientDrawable();
         rowBg.setColor(COL_CARD);
-        rowBg.setCornerRadius(dp(16));
+        rowBg.setCornerRadius(dp(18));
         rowBg.setStroke(dp(1), COL_BORDER);
         row.setBackground(rowBg);
-        row.setPadding(dp(16), dp(12), dp(12), dp(12));
-        row.setMinimumHeight(dp(64));
+        row.setPadding(dp(18), dp(16), dp(16), dp(16));
+        row.setMinimumHeight(dp(72));
         row.setGravity(Gravity.CENTER_VERTICAL);
 
         LinearLayout texts = new LinearLayout(this);
@@ -728,13 +733,13 @@ content.addView(sectionLabel("PLAYBACK"));
         TextView label = new TextView(this);
         label.setText(title);
         label.setTextColor(COL_TEXT);
-        label.setTextSize(16);
+        label.setTextSize(17);
         texts.addView(label);
         if (subtitle != null) {
             TextView sub = new TextView(this);
             sub.setText(subtitle);
             sub.setTextColor(COL_TEXT2);
-            sub.setTextSize(12);
+            sub.setTextSize(13);
             sub.setPadding(0, dp(2), 0, 0);
             texts.addView(sub);
         }
@@ -744,19 +749,19 @@ content.addView(sectionLabel("PLAYBACK"));
 
         Switch sw = new Switch(this);
         sw.setShowText(false);
-        sw.setSwitchMinWidth(dp(44));
+        sw.setSwitchMinWidth(dp(54));
         sw.setThumbTintList(new ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{Color.WHITE, COL_TEXT2}));
         {
             GradientDrawable on = new GradientDrawable();
             on.setColor(COL_ACCENT);
-            on.setCornerRadius(dp(14));
-            on.setSize(dp(46), dp(26));
+            on.setCornerRadius(dp(15));
+            on.setSize(dp(54), dp(30));
             GradientDrawable off = new GradientDrawable();
             off.setColor((COL_TEXT2 & 0x00FFFFFF) | 0x66000000);
-            off.setCornerRadius(dp(14));
-            off.setSize(dp(46), dp(26));
+            off.setCornerRadius(dp(15));
+            off.setSize(dp(54), dp(30));
             android.graphics.drawable.StateListDrawable track =
                     new android.graphics.drawable.StateListDrawable();
             track.addState(new int[]{android.R.attr.state_checked}, on);
@@ -773,7 +778,7 @@ content.addView(sectionLabel("PLAYBACK"));
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.addView(row);
-        wrap.setPadding(0, 0, 0, dp(8));
+        wrap.setPadding(0, 0, 0, dp(10));
         return wrap;
     }
 
@@ -943,14 +948,14 @@ content.addView(sectionLabel("PLAYBACK"));
         TextView title = new TextView(this);
         title.setText("Error log");
         title.setTextColor(COL_TEXT);
-        title.setTextSize(17);
+        title.setTextSize(19);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         box.addView(title);
 
         TextView body = new TextView(this);
         body.setText(ErrLog.read());
         body.setTextColor(COL_TEXT);
-        body.setTextSize(11);
+        body.setTextSize(12);
         body.setTypeface(android.graphics.Typeface.MONOSPACE);
         body.setTextIsSelectable(true);
         body.setPadding(0, dp(8), 0, dp(8));
@@ -999,9 +1004,11 @@ content.addView(sectionLabel("PLAYBACK"));
         TextView b = new TextView(this);
         b.setText(text);
         b.setTextColor(COL_ACCENT);
-        b.setTextSize(14);
+        b.setTextSize(15);
         b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        b.setPadding(dp(14), dp(10), dp(6), dp(4));
+        b.setPadding(dp(16), dp(12), dp(16), dp(12));
+        b.setMinimumHeight(dp(48));
+        b.setGravity(Gravity.CENTER);
         return b;
     }
 
@@ -1156,21 +1163,21 @@ content.addView(sectionLabel("PLAYBACK"));
         box.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(COL_BASE);
-        bg.setCornerRadius(dp(20));
+        bg.setCornerRadius(dp(24));
         box.setBackground(bg);
-        box.setPadding(dp(20), dp(18), dp(20), dp(14));
+        box.setPadding(dp(24), dp(22), dp(24), dp(18));
 
         TextView title = new TextView(this);
         title.setText("Check for updates");
         title.setTextColor(COL_TEXT);
-        title.setTextSize(18);
+        title.setTextSize(20);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         box.addView(title);
 
         final TextView status = new TextView(this);
         status.setTextColor(COL_TEXT2);
-        status.setTextSize(14);
-        status.setPadding(0, dp(10), 0, dp(6));
+        status.setTextSize(15);
+        status.setPadding(0, dp(12), 0, dp(8));
         box.addView(status);
 
         final android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null,
@@ -1180,24 +1187,28 @@ content.addView(sectionLabel("PLAYBACK"));
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(COL_ACCENT));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(8));
-        blp.topMargin = dp(6);
+        blp.topMargin = dp(10);
         box.addView(bar, blp);
 
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setGravity(Gravity.END);
-        buttons.setPadding(0, dp(14), 0, 0);
+        buttons.setPadding(0, dp(16), 0, 0);
         final TextView action = new TextView(this);
         action.setTextColor(COL_ACCENT);
-        action.setTextSize(15);
+        action.setTextSize(16);
         action.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        action.setPadding(dp(16), dp(8), dp(8), dp(4));
+        action.setPadding(dp(18), dp(10), dp(10), dp(10));
+        action.setMinimumHeight(dp(48));
+        action.setGravity(Gravity.CENTER);
         action.setVisibility(View.GONE);
         TextView close = new TextView(this);
         close.setText("Close");
         close.setTextColor(COL_TEXT);
-        close.setTextSize(15);
-        close.setPadding(dp(16), dp(8), dp(4), dp(4));
+        close.setTextSize(16);
+        close.setPadding(dp(18), dp(10), dp(10), dp(10));
+        close.setMinimumHeight(dp(48));
+        close.setGravity(Gravity.CENTER);
         close.setOnClickListener(v -> d.dismiss());
         buttons.addView(action);
         buttons.addView(close);
@@ -1207,6 +1218,8 @@ content.addView(sectionLabel("PLAYBACK"));
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int dlgWidth = (int) (getResources().getDisplayMetrics().widthPixels * 0.90f);
+            w.setLayout(dlgWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
 
         final UpdateManager um = UpdateManager.get(this);
