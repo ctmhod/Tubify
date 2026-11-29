@@ -10,8 +10,8 @@ android {
         applicationId = "com.tubify.lite"
         minSdk = 29
         targetSdk = 36
-        versionCode = 64
-        versionName = "0.1.64"
+        versionCode = 65
+        versionName = "0.1.65"
         resourceConfigurations.add("en")
     }
 
