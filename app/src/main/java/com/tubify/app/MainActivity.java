@@ -383,6 +383,7 @@ public class MainActivity extends Activity {
         sheet.addView(handle, hlp);
 
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(content, new android.widget.ScrollView.LayoutParams(
