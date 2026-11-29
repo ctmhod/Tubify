@@ -451,26 +451,10 @@ content.addView(sectionLabel("PLAYBACK"));
         // The error log (with diagnostics in Tubify Full) shows only on phones with Android Developer options enabled.
         if (android.provider.Settings.Global.getInt(getContentResolver(),
                 android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1) {
-        TextView errRow = new TextView(this);
-        errRow.setText("Error log");
-        errRow.setTextColor(COL_TEXT);
-        errRow.setTextSize(17);
-        GradientDrawable errBg = new GradientDrawable();
-        errBg.setColor(COL_CARD);
-        errBg.setCornerRadius(dp(18));
-        errBg.setStroke(dp(1), COL_BORDER);
-        errRow.setBackground(errBg);
-        errRow.setPadding(dp(18), dp(16), dp(16), dp(16));
-        errRow.setMinimumHeight(dp(72));
-        errRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        elp.bottomMargin = dp(10);
-        content.addView(errRow, elp);
-        errRow.setOnClickListener(v -> {
+        content.addView(actionRow("Error log", "View, copy or clear recent app errors", () -> {
             dialog.dismiss();
             showErrorLog();
-        });
+        }));
         }
 
         TextView done = new TextView(this);
