@@ -19,13 +19,24 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0" || true
-      - run: gradle :app:assembleRelease :lite:assembleRelease --no-daemon
+      - name: Init script (force androidx.core for GeckoView debug variant)
+        run: |
+          cat > /tmp/ci-init.gradle <<'EOF'
+          allprojects {
+              configurations.all {
+                  resolutionStrategy {
+                      force 'androidx.core:core:1.13.1'
+                  }
+              }
+          }
+          EOF
+      - run: gradle :app:assembleDebug :lite:assembleDebug --no-daemon -I /tmp/ci-init.gradle
       - uses: actions/upload-artifact@v4
         with:
           name: debug-apks
           path: |
-            app/build/outputs/apk/release/*x86_64*.apk
-            lite/build/outputs/apk/release/*x86_64*.apk
+            app/build/outputs/apk/debug/*x86_64*.apk
+            lite/build/outputs/apk/debug/*x86_64*.apk
           retention-days: 1
   shots:
     needs: build
@@ -35,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: full-api29-light, pkg: com.tubify.app, apk: 'app-x86_64*', api: 29, night: "no", devshot: "no", gpu: swangle_indirect, mem: 4096 }
+          - { name: full-api29-light, pkg: com.tubify.app, apk: 'app-x86_64*', api: 29, night: "no", devshot: "yes", gpu: swangle_indirect, mem: 4096 }
           - { name: full-api29-dark, pkg: com.tubify.app, apk: 'app-x86_64*', api: 29, night: "yes", devshot: "no", gpu: swangle_indirect, mem: 4096 }
           - { name: full-api34-light, pkg: com.tubify.app, apk: 'app-x86_64*', api: 34, night: "no", devshot: "yes", gpu: swangle_indirect, mem: 4096 }
           - { name: full-api34-dark, pkg: com.tubify.app, apk: 'app-x86_64*', api: 34, night: "yes", devshot: "no", gpu: swangle_indirect, mem: 4096 }
