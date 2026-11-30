@@ -2,7 +2,7 @@ name: Update check QA
 on:
   workflow_dispatch:
   push:
-    branches: [fix-update-check, update-text]
+    branches: [fix-update-check, update-text, auto-install]
 
 jobs:
   build:
@@ -89,6 +89,22 @@ jobs:
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -memory ${{ matrix.mem }}
           disable-animations: true
           script: bash qa/update_check.sh ${{ matrix.pkg }} app.apk upd-out-${{ matrix.name }} ${{ matrix.wait }} ${{ matrix.expect }}
+      - name: Auto-install QA (no Ready screen)
+        if: ${{ matrix.src == 'new' }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -memory ${{ matrix.mem }}
+          disable-animations: true
+          script: bash qa/auto_install.sh ${{ matrix.pkg }} app.apk auto-out-${{ matrix.name }} ${{ matrix.wait }}
+      - name: Upload auto-install evidence
+        if: ${{ always() && matrix.src == 'new' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-${{ matrix.name }}
+          path: auto-out-${{ matrix.name }}
       - name: Upload QA evidence
         if: always()
         uses: actions/upload-artifact@v4
