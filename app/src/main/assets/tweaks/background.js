@@ -8,14 +8,9 @@
 
 const DEFAULTS = { shorts: false, suggestions: false, comments: false, home: false, sponsors: true, bgplay: false };
 
-// Styles for the Tubify gear button that the content script injects into the
-// YouTube header next to the logo.
-const GEAR_CSS =
-  "#tubify-gear{display:inline-flex;align-items:center;justify-content:center;" +
-  "width:28px;height:28px;margin-left:-10px;padding:0;border:1px solid #20232E;border-radius:50%;" +
-  "background:#12141C;color:#E8EAF0;font-size:16px;line-height:1;" +
-  "vertical-align:middle;flex:0 0 auto;-webkit-tap-highlight-color:transparent;}" +
-  "#tubify-gear:active{background:#20232E;}";
+// The gear clones the topbar's own icon button, so it inherits YouTube's
+// size, style and colors per page. Only the tap highlight needs a rule.
+const GEAR_CSS = "#tubify-gear{-webkit-tap-highlight-color:transparent;}";
 
 // Always-on: remove YouTube's "Open App" prompts (button in the top bar,
 // watch-metadata app promo, open-app bottom sheets, deep-link anchors).
