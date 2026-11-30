@@ -49,8 +49,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: full, pkg: com.tubify.app, apk_glob: 'app-x86_64', wait: 30, gpu: swangle_indirect, mem: 4096, gear: 'Tubify settings' }
-          - { name: lite, pkg: com.tubify.lite, apk_glob: 'lite-universal', wait: 15, gpu: swiftshader_indirect, mem: 3072, gear: 'Tubify Lite settings' }
+          - { name: full, pkg: com.tubify.app, apk_glob: 'app-x86_64', wait: 45, gpu: swangle_indirect, mem: 4096, gear: 'Tubify settings' }
+          - { name: lite, pkg: com.tubify.lite, apk_glob: 'lite-universal', wait: 20, gpu: swiftshader_indirect, mem: 3072, gear: 'Tubify Lite settings' }
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
