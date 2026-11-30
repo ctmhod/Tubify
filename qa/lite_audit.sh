@@ -14,10 +14,28 @@ run(){ n=$1; u=$2; w=$3; shift 3
   sleep $((w*M)); shot "$n"; dump "$n"; adb logcat -d > "$OUT/$n.log"
 }
 H=https://m.youtube.com/
+grabprof(){ # grabprof TAG : dump Gecko profile theme state via adb root
+  t=$1
+  adb root >/dev/null 2>&1; sleep 2
+  adb shell "ls /data/data/$PKG/files/ ; ls /data/data/$PKG/files/mozilla/ 2>/dev/null" > "$OUT/profdirs-$t.txt" 2>/dev/null || true
+  prof=$(adb shell "ls -d /data/data/$PKG/files/mozilla/*.default* 2>/dev/null" | tr -d '\r' | head -1)
+  echo "profile=$prof" >> "$OUT/profdirs-$t.txt"
+  if [ -n "$prof" ]; then
+    adb shell "cat '$prof/prefs.js'" > "$OUT/prefs-$t.js" 2>/dev/null || true
+    adb shell "ls '$prof/storage/default/' 2>/dev/null" > "$OUT/storage-$t.txt" 2>/dev/null || true
+    for d in $(adb shell "ls -d '$prof/storage/default/'*youtube* 2>/dev/null" | tr -d '\r'); do
+      b=$(basename "$d" | tr -cd 'A-Za-z0-9+_-')
+      adb shell "cat '$d/ls/data.sqlite'" > "$OUT/ls-$t-$b.sqlite" 2>/dev/null || true
+      adb shell "cat '$prof/cookies.sqlite'" > "$OUT/cookies-$t.sqlite" 2>/dev/null || true
+    done
+  fi
+}
 if [ "$THEMEONLY" = 1 ]; then
  run x1-light-first "$H" 25 --es tubify_theme light --ez tubify_probe true
  run x2-dark "$H" 25 --es tubify_theme dark --ez tubify_probe true
+ grabprof after-x2
  run x3-light-again "$H" 25 --es tubify_theme light --ez tubify_probe true
+ grabprof after-x3
  run x3b-light-twice "$H" 25 --es tubify_theme light --ez tubify_probe true
  run x4-auto "$H" 25 --es tubify_theme auto --ez tubify_probe true
  for f in x1-light-first x2-dark x3-light-again x3b-light-twice x4-auto; do
