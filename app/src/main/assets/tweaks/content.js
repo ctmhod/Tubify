@@ -177,7 +177,7 @@ function insertGear() {
   if (hc) {
     let slot = hc.firstElementChild;
     if (slot && slot.id === GEAR_ID) slot = slot.nextElementSibling;
-    if (slot && !slot.matches("button, a, [role='button'], ytm-topbar-menu-button-renderer, ytm-button-renderer")) follow = slot;
+    if (slot && !slot.matches("button, a, [role=button], ytm-topbar-menu-button-renderer, ytm-button-renderer")) follow = slot;
   }
   if (old) {
     // Seated right after the logo: correct, nothing to do.
