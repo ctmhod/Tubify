@@ -15,10 +15,15 @@ run(){ n=$1; u=$2; w=$3; shift 3
 }
 H=https://m.youtube.com/
 if [ "$THEMEONLY" = 1 ]; then
- run x1-light-first $H 25 --es tubify_theme light
- run x2-dark $H 25 --es tubify_theme dark
- run x3-light-again $H 25 --es tubify_theme light
- run x4-auto $H 25 --es tubify_theme auto
+ P="$H#tubify-probe"
+ run x1-light-first "$P" 25 --es tubify_theme light
+ run x2-dark "$P" 25 --es tubify_theme dark
+ run x3-light-again "$P" 25 --es tubify_theme light
+ run x3b-light-twice "$P" 25 --es tubify_theme light
+ run x4-auto "$P" 25 --es tubify_theme auto
+ for f in x1-light-first x2-dark x3-light-again x3b-light-twice x4-auto; do
+   log "== $f: $(grep -a 'TubifyTheme\|probe ' "$OUT/$f.log" | tail -6 | tr '\n' '|')"
+ done
  log done; exit 0
 fi
 W="https://m.youtube.com/watch?v=jNQXAC9IVRw"

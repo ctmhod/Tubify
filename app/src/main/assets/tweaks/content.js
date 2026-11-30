@@ -114,6 +114,21 @@ browser.storage.onChanged.addListener((changes, area) => {
   }
 });
 
+// QA probe: when the URL hash asks for it, report what the page actually
+// sees for the color scheme, so emulator runs can prove theme behavior.
+if (location.hash.indexOf("tubify-probe") !== -1) {
+  const probe = () => {
+    let mq = "?", bg = "?", hd = "?";
+    try { mq = String(matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) {}
+    try { bg = String(getComputedStyle(document.body).backgroundColor); } catch (e) {}
+    try { hd = String(document.documentElement.hasAttribute("dark")); } catch (e) {}
+    try { browser.runtime.sendMessage({ type: "tubify-log", msg: "probe mqDark=" + mq + " htmlDark=" + hd + " bg=" + bg }); } catch (e) {}
+  };
+  setTimeout(probe, 8000);
+  setTimeout(probe, 20000);
+  setTimeout(probe, 35000);
+}
+
 // Forward this extension's JS errors (not page errors) to the app error log
 // via the background script.
 window.addEventListener("error", (e) => {
