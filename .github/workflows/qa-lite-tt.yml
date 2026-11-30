@@ -69,7 +69,7 @@ jobs:
           if [ "${{ matrix.name }}" = full ]; then
             F=$(find apks/app -name '*x86_64-release.apk' | head -1)
           else
-            F=$(find apks/lite -name '*universal-release.apk' | head -1)
+            F=$(find apks -name '*.apk' | head -1)
           fi
           echo "APK: $F"
           [ -n "$F" ]
