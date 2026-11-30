@@ -45,7 +45,7 @@ adb shell input swipe 160 500 160 180 300; sleep 1; shot 05-settings-about
 tap "Theme"; sleep 1; shot 06-theme-chooser
 adb shell input keyevent 4; sleep 1
 tap "Check for updates"; sleep 12; shot 07-update-latest
-dump; grep -q "You are on the latest version\|Update available\|Checking for updates" "$OUT/cur.xml" && echo "update dialog shown" || echo "WARN update dialog state unknown"
+dump; grep -q "You are on the latest version\|A new version is available\|Checking for updates" "$OUT/cur.xml" && echo "update dialog shown" || echo "WARN update dialog state unknown"
 adb shell input keyevent 4; sleep 1
 tap "Error log"; sleep 2; shot 08-error-log
 adb shell input keyevent 4; sleep 1

@@ -1191,7 +1191,7 @@ content.addView(sectionLabel("PLAYBACK"));
         box.setPadding(dp(24), dp(22), dp(24), dp(18));
 
         TextView title = new TextView(this);
-        title.setText("Check for updates");
+        title.setText("Check updates");
         title.setTextColor(COL_TEXT);
         title.setTextSize(20);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -1262,10 +1262,7 @@ content.addView(sectionLabel("PLAYBACK"));
                     action.setVisibility(View.GONE);
                     break;
                 case AVAILABLE: {
-                    String mb = um.getSizeBytes() > 0
-                            ? String.format(java.util.Locale.US, " (%.1f MB)", um.getSizeBytes() / 1048576.0)
-                            : "";
-                    status.setText("Update available: " + t + mb);
+                    status.setText("A new version is available");
                     bar.setVisibility(View.GONE);
                     action.setText("Download");
                     action.setVisibility(View.VISIBLE);
@@ -1275,14 +1272,14 @@ content.addView(sectionLabel("PLAYBACK"));
                 case DOWNLOADING:
                     bar.setVisibility(View.VISIBLE);
                     bar.setProgress(um.getPercent());
-                    status.setText("Downloading " + t + "... " + um.getPercent() + "%");
+                    status.setText("Downloading update... " + um.getPercent() + "%");
                     action.setText("Cancel");
                     action.setVisibility(View.VISIBLE);
                     action.setOnClickListener(v -> um.cancelDownload());
                     break;
                 case READY:
                     bar.setVisibility(View.GONE);
-                    status.setText("Ready to install " + t);
+                    status.setText("Ready to install");
                     action.setText("Install");
                     action.setVisibility(View.VISIBLE);
                     action.setOnClickListener(v -> um.onInstallClicked(MainActivity.this));
