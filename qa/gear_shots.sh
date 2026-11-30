@@ -87,4 +87,28 @@ else
   shot 10-spot-remembered
 fi
 
+log "== background kill + restore: gear must come back =="
+adb shell am start -a android.intent.action.VIEW -d "https://m.youtube.com/" -p $PKG >/dev/null 2>&1
+sleep 12
+adb shell input keyevent 3
+sleep 2
+adb shell am kill $PKG
+sleep 2
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 18
+shot 11-restored; dump 11-restored
+if grep -q "Tubify settings\|Tubify Lite settings" "$OUT/11-restored.xml" 2>/dev/null; then
+  log "PASS gear present after background kill+restore"
+  B=$(python3 - "$OUT/11-restored.xml" <<'EOF'
+import sys, re
+x = open(sys.argv[1]).read()
+m = re.search(r'content-desc="Tubify[^"]* settings"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x) or re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*content-desc="Tubify[^"]* settings"', x)
+print(f"gear bounds {m.group(1)},{m.group(2)} -> {m.group(3)},{m.group(4)} (w={int(m.group(3))-int(m.group(1))})" if m else "")
+EOF
+)
+  [ -n "$B" ] && log "NOTE $B"
+else
+  log "FAIL gear missing after background kill+restore"
+fi
+
 adb logcat -d > "$OUT/logcat.txt"; if grep -A2 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "Process: $PKG"; then log "FAIL FATAL EXCEPTION"; else log "PASS no fatal exception"; fi
