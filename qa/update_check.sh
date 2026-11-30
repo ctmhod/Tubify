@@ -15,7 +15,7 @@ log "INSTALLED versionName=$V"
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true >/dev/null
 sleep $W
 adb shell input swipe 160 500 160 100 300; sleep 1
-tap "Check for updates" || log "FAIL could not find 'Check for updates'"
+tap "Check updates" || log "FAIL could not find Check updates row"
 for i in 1 2 3 4; do
   sleep 14; dump chk; shot update-dialog
   grep -qE "You are on the latest version|Update available|Ready to install|Downloading" "$OUT/chk.xml" && break
