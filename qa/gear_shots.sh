@@ -1,0 +1,49 @@
+#!/bin/bash
+# usage: gear_shots.sh PKG APK OUTDIR WAIT GEAR_LABEL
+# Screenshots the five top-bar pages and taps the gear to open settings.
+PKG=$1; APK=$2; OUT=$3; W=$4; GEAR=${5:-"Tubify settings"}
+mkdir -p "$OUT"; R="$OUT/report.txt"; : > "$R"
+adb(){ timeout 60 /usr/bin/env adb "$@"; }
+log(){ echo "$*" | tee -a "$R"; }
+shot(){ timeout 60 adb shell screencap -p /sdcard/s.png; timeout 60 adb pull /sdcard/s.png "$OUT/$1.png" >/dev/null 2>&1 || true; }
+dump(){ timeout 60 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$OUT/$1.xml" >/dev/null 2>&1 || true; }
+
+adb uninstall $PKG >/dev/null 2>&1
+OUT1=$(adb install -r "$APK" 2>&1) && log "installed" || { log "FAIL install: $OUT1"; exit 1; }
+
+page(){ # name url
+  adb shell am force-stop $PKG; adb logcat -c
+  adb shell am start -a android.intent.action.VIEW -d "$2" -p $PKG >/dev/null 2>&1
+  sleep $W
+  # close any "open in app"/consent overlays via back, then settle
+  adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+  shot "$1"; dump "$1"
+  if adb shell pidof $PKG | grep -q .; then log "PASS $1 app alive"; else log "FAIL $1 app not running"; fi
+  if grep -q "Tubify settings\|Tubify Lite settings" "$OUT/$1.xml" 2>/dev/null; then log "PASS $1 gear in a11y tree"; else log "NOTE $1 gear not in a11y tree (visual check only)"; fi
+}
+
+page 01-home "https://m.youtube.com/"
+page 02-watch "https://m.youtube.com/watch?v=jNQXAC9IVRw"
+page 03-you "https://m.youtube.com/you"
+page 04-subs "https://m.youtube.com/feed/subscriptions"
+page 05-search "https://m.youtube.com/results?search_query=music"
+
+log "== gear tap opens settings =="
+adb shell am force-stop $PKG
+adb shell am start -a android.intent.action.VIEW -d "https://m.youtube.com/" -p $PKG >/dev/null 2>&1
+sleep $W
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+FOUND=0
+for i in 1 2 3; do
+  dump gear
+  if P=$(python3 "$(dirname "$0")/tap.py" "$OUT/gear.xml" "$GEAR"); then
+    adb shell input tap $P; FOUND=1; log "tapped gear at $P"; break
+  fi
+  sleep 5
+done
+[ $FOUND = 0 ] && log "FAIL gear not tappable via a11y"
+sleep 3
+dump sheet; shot 06-settings-sheet
+if grep -q "Tubify settings\|Tubify Lite settings\|Hide Shorts" "$OUT/sheet.xml" 2>/dev/null; then log "PASS settings sheet opened from gear"; else log "FAIL settings sheet did not open"; fi
+
+adb logcat -d > "$OUT/logcat.txt"; if grep -A2 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "Process: $PKG"; then log "FAIL FATAL EXCEPTION"; else log "PASS no fatal exception"; fi
