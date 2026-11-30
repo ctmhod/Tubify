@@ -2,7 +2,7 @@ name: Update check QA
 on:
   workflow_dispatch:
   push:
-    branches: [fix-update-check]
+    branches: [fix-update-check, update-text]
 
 jobs:
   build:
