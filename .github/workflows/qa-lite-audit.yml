@@ -1,8 +1,8 @@
-name: Lite WebView QA
+name: Lite audit
 on:
   workflow_dispatch:
   push:
-    branches: [lite-tt, lite-fix]
+    branches: [lite-audit]
 
 jobs:
   build:
@@ -40,7 +40,7 @@ jobs:
             lite/build/outputs/apk/release/*universal-release.apk
           retention-days: 1
 
-  gear:
+  audit:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -48,8 +48,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: lite34, api: 34, pkg: com.tubify.lite, apk_glob: 'lite-universal', wait: 20, gpu: swiftshader_indirect, mem: 3072, gear: 'Tubify settings', a11y: 1 }
-          - { name: lite29, api: 29, pkg: com.tubify.lite, apk_glob: 'lite-universal', wait: 20, gpu: swiftshader_indirect, mem: 3072, gear: 'Tubify settings', a11y: 1 }
+          - { api: 34, variant: new }
+          - { api: 29, variant: new }
+          - { api: 34, variant: old }
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
@@ -64,28 +65,24 @@ jobs:
           path: apks
       - name: Pick APK
         run: |
-          set -e
-          ls -l apks
-          if [ "${{ matrix.name }}" = full ]; then
-            F=$(find apks/app -name '*x86_64-release.apk' | head -1)
+          if [ "${{ matrix.variant }}" = old ]; then
+            curl -fsSL -o app.apk https://github.com/ctmhod/Tubify/releases/download/v0.1.77/Tubify-Lite-v0.1.77.apk
           else
-            F=$(find apks -name '*.apk' | head -1)
+            cp "$(find apks -name '*.apk' | head -1)" app.apk
           fi
-          echo "APK: $F"
-          [ -n "$F" ]
-          cp "$F" app.apk
-      - name: Gear QA
+          ls -l app.apk
+      - name: Audit
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -memory ${{ matrix.mem }}
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072
           disable-animations: true
-          script: adb logcat -c; A11Y_GEAR=${{ matrix.a11y }} bash qa/gear_shots.sh ${{ matrix.pkg }} app.apk gear-out-${{ matrix.name }} ${{ matrix.wait }} '${{ matrix.gear }}'
-      - name: Upload QA evidence
+          script: bash qa/lite_audit.sh app.apk audit-out
+      - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gear-${{ matrix.name }}
-          path: gear-out-${{ matrix.name }}
+          name: audit-${{ matrix.api }}-${{ matrix.variant }}
+          path: audit-out
