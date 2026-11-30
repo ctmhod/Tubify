@@ -582,7 +582,9 @@ public class MainActivity extends Activity {
                 + "if(logo&&old.previousElementSibling===logo)return;"
                 // logo still gone (ad banner) and gear parked in the header content: fine
                 + "if(!logo&&old.parentNode&&old.parentNode.matches(HC_SEL))return;"
-                // YouTube re-rendered the bar around it: re-seat below
+                // YouTube re-rendered the bar around it: re-seat below, but only
+                // when a seat exists - otherwise keep the visible gear as is
+                + "if(!logo&&!document.querySelector(HC_SEL))return;"
                 + "old.parentNode.removeChild(old);}"
                 + "var b=document.createElement('button');b.id=ID;b.type='button';"
                 + "b.setAttribute('aria-label','Tubify Lite settings');"
