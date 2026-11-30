@@ -49,7 +49,6 @@ public class MainActivity extends Activity {
     private final java.util.HashMap<String, Switch> mSettingSwitches = new java.util.HashMap<>();
     private String mPendingTheme = null;
     private boolean mProbe = false;
-    private boolean mThemeChangedAtBoot = false;
     private TextView mThemeSubtitle = null;
 
     private boolean isDark() {
@@ -138,13 +137,6 @@ public class MainActivity extends Activity {
         }
         mProbe = getIntent().getBooleanExtra("tubify_probe", false);
         resolveTheme();
-        // If the resolved theme changed since the page was last loaded, Gecko
-        // can hand the fresh load stale (previous) theme state - seen in QA
-        // as dark rendering after switching back to light, with the media
-        // query already reporting light. One reload after load applies it.
-        boolean darkNow = isDark();
-        mThemeChangedAtBoot = darkNow != mPrefs.getBoolean("dark_prev_load", darkNow);
-        mPrefs.edit().putBoolean("dark_prev_load", darkNow).apply();
         applyImmersive();
 
         PullRefreshLayout root = new PullRefreshLayout(this, new PullRefreshLayout.Host() {
@@ -175,8 +167,17 @@ public class MainActivity extends Activity {
         }
 
         if (sRuntime == null) {
+            // The color scheme must be part of the runtime's initial settings:
+            // setting it right after create() races Gecko startup, and a page
+            // loaded in that window keeps the previous theme (seen in QA as
+            // dark rendering after switching back to light).
+            String bt = mPrefs.getString("theme", "auto");
+            int scheme = bt.equals("dark") ? GeckoRuntimeSettings.COLOR_SCHEME_DARK
+                    : bt.equals("light") ? GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+                    : GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM;
             GeckoRuntimeSettings settings = new GeckoRuntimeSettings.Builder()
                     .javaScriptEnabled(true)
+                    .preferredColorScheme(scheme)
                     .build();
             sRuntime = GeckoRuntime.create(this, settings);
         }
@@ -323,10 +324,6 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStop(GeckoSession session, boolean success) {
                 mPageLoaded = true;
-                if (mThemeChangedAtBoot && success) {
-                    mThemeChangedAtBoot = false;
-                    mSession.reload();
-                }
             }
         });
 
