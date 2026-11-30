@@ -145,8 +145,8 @@ window.addEventListener("unhandledrejection", (e) => {
     "#tubify-gear{position:fixed;top:0;left:0;width:" + SZ + "px;height:" + SZ + "px;margin:0;padding:0;box-sizing:border-box;" +
     "border-radius:8px;background:#12141C;border:1px solid #2a2e3c;display:flex;align-items:center;justify-content:center;" +
     "opacity:.35;z-index:2147483647;touch-action:none;-webkit-tap-highlight-color:transparent;" +
-    "transition:opacity .25s,transform .2s;transform:translateX(-45%)}" +
-    "#tubify-gear.r{transform:translateX(45%)}" +
+    "transition:opacity .25s,transform .2s;transform:translateX(-30%)}" +
+    "#tubify-gear.r{transform:translateX(30%)}" +
     "#tubify-gear.quiet{opacity:.1}" +
     "#tubify-gear.on{opacity:1;transform:none}" +
     "#tubify-gear.drag{transition:none;opacity:1;transform:none}" +
