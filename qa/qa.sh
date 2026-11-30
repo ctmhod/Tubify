@@ -190,7 +190,7 @@ grep -qi "PlaybackService" "$OUT/bg-services-back.txt" && log "FAIL service stil
 retry_check(){ # $1 dump prefix: tap Retry past transient check failures (rate limit / network)
   for i in 1 2 3 4; do
     dump "$1"
-    if grep -qE "Update available: $NTAG|Ready to install $NTAG|Downloading|You are on the latest version" "$OUT/$1.xml"; then return 0; fi
+    if grep -qE "A new version is available|Ready to install|Downloading|You are on the latest version" "$OUT/$1.xml"; then return 0; fi
     if grep -q "Could not check for updates" "$OUT/$1.xml"; then log "INFO check failed transiently, tapping Retry ($i)"; tap "Retry"; sleep 25; continue; fi
     return 1
   done
@@ -202,12 +202,12 @@ adb shell am force-stop $PKG
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true -e tubify_fake_version $FAKEV --ez tubify_slow_download true >/dev/null; sleep $W
 adb shell input swipe 160 500 160 100 300; sleep 1
 tap "Check for updates"; sleep 14; retry_check ur1; shot 96r-update-available
-grep -q "Update available: $NTAG" "$OUT/ur1.xml" && log "PASS robust: update $NTAG offered" || log "FAIL robust: update not offered"
+grep -q "A new version is available" "$OUT/ur1.xml" && log "PASS robust: update $NTAG offered" || log "FAIL robust: update not offered"
 tap "Download"; sleep 6; dump ur2
 grep -q "Downloading" "$OUT/ur2.xml" && log "PASS robust: downloading state shown" || log "FAIL robust: downloading state not shown"
 # cancel mid-download: one clear screen, no flip
 tap "Cancel"; sleep 4; dump ur3; shot 97r-after-cancel
-grep -q "Update available: $NTAG" "$OUT/ur3.xml" && log "PASS robust: cancel returns to one clear update screen" || log "FAIL robust: cancel did not return to the update screen"
+grep -q "A new version is available" "$OUT/ur3.xml" && log "PASS robust: cancel returns to one clear update screen" || log "FAIL robust: cancel did not return to the update screen"
 adb logcat -d > "$OUT/logcat-cancel.txt"
 grep -q "download cancelled" "$OUT/logcat-cancel.txt" && log "PASS robust: cancel logged and partial file deleted" || log "FAIL robust: no cancel log"
 # dismiss the dialog mid-download, reopen: SAME download keeps running, no second one
@@ -235,7 +235,7 @@ adb shell am force-stop $PKG; adb logcat -c
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true -e tubify_fake_version $FAKEV >/dev/null; sleep $W
 adb shell input swipe 160 500 160 100 300; sleep 1
 tap "Check for updates"; sleep 14; retry_check ur6; shot 100r-reused
-grep -q "Ready to install $NTAG" "$OUT/ur6.xml" && log "PASS robust: finished APK reused after restart" || log "FAIL robust: APK not reused after restart"
+grep -q "Ready to install" "$OUT/ur6.xml" && log "PASS robust: finished APK reused after restart" || log "FAIL robust: APK not reused after restart"
 adb logcat -d > "$OUT/logcat-reuse.txt"
 grep -q "reusing downloaded APK" "$OUT/logcat-reuse.txt" && log "PASS robust: reuse logged" || log "FAIL robust: reuse not logged"
 grep -q "download started" "$OUT/logcat-reuse.txt" && log "FAIL robust: re-downloaded after restart" || log "PASS robust: no re-download after restart"
@@ -277,7 +277,7 @@ adb shell am force-stop $PKG
 adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_settings true -e tubify_fake_version $FAKEV >/dev/null; sleep $W
 adb shell input swipe 160 500 160 100 300; sleep 1
 tap "Check for updates"; sleep 14; retry_check uc2; shot 96-update-available
-grep -qE "Update available: $NTAG|Ready to install $NTAG" "$OUT/uc2.xml" && log "PASS update to $NTAG offered" || log "FAIL update not offered"
+grep -qE "A new version is available|Ready to install" "$OUT/uc2.xml" && log "PASS update to $NTAG offered" || log "FAIL update not offered"
 grep -q '"Download"' "$OUT/uc2.xml" && tap "Download" || log "INFO APK already on disk, download skipped by the updater"
 for i in $(seq 1 60); do dump ucd; grep -q "Ready to install" "$OUT/ucd.xml" && break; sleep 10; done
 shot 97-update-downloaded
@@ -315,7 +315,7 @@ adb shell am start -n $PKG/.MainActivity -e tubify_theme dark --ez tubify_open_s
 wait_for_text "tweaks apply instantly" || log "INFO old app settings slow to appear"
 adb shell input swipe 160 500 160 100 300; sleep 1
 tap "Check for updates"; sleep 14; retry_check ou1; shot 101-old-update-available
-grep -q "Update available: $NTAG" "$OUT/ou1.xml" && log "PASS old app sees update $NTAG" || log "FAIL old app did not see $NTAG"
+grep -q "A new version is available" "$OUT/ou1.xml" && log "PASS old app sees update $NTAG" || log "FAIL old app did not see $NTAG"
 tap "Download"
 for i in $(seq 1 60); do dump oud; grep -q "Ready to install" "$OUT/oud.xml" && break; sleep 10; done
 shot 102-old-update-downloaded

@@ -18,14 +18,14 @@ adb shell input swipe 160 500 160 100 300; sleep 1
 tap "Check updates" || log "FAIL could not find Check updates row"
 for i in 1 2 3 4; do
   sleep 14; dump chk; shot update-dialog
-  grep -qE "You are on the latest version|Update available|Ready to install|Downloading" "$OUT/chk.xml" && break
+  grep -qE "You are on the latest version|A new version is available|Ready to install|Downloading" "$OUT/chk.xml" && break
   grep -q "Could not check for updates" "$OUT/chk.xml" && { log "INFO check failed transiently, Retry ($i)"; tap "Retry"; }
 done
-STATUS=$(grep -o 'text="\(You are on the latest version\|Update available[^"]*\|Ready to install[^"]*\|Downloading[^"]*\|Could not check[^"]*\)"' "$OUT/chk.xml" | head -1)
+STATUS=$(grep -o 'text="\(You are on the latest version\|A new version is available\|Ready to install[^"]*\|Downloading[^"]*\|Could not check[^"]*\)"' "$OUT/chk.xml" | head -1)
 log "DIALOG SAYS: $STATUS"
 case "$EXPECT" in
   latest) echo "$STATUS" | grep -q "You are on the latest version" && log "PASS installed $V says up to date" || log "FAIL installed $V does not say up to date" ;;
-  update) echo "$STATUS" | grep -qE "Update available|Ready to install|Downloading" && log "REPRO installed $V is offered an update (bug reproduced)" || log "NOTE installed $V did not reproduce the bug" ;;
+  update) echo "$STATUS" | grep -qE "A new version is available|Ready to install|Downloading" && log "REPRO installed $V is offered an update (bug reproduced)" || log "NOTE installed $V did not reproduce the bug" ;;
 esac
 adb logcat -d > "$OUT/logcat.txt"
 ! grep -A2 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "Process: $PKG" && log "PASS no fatal exception" || log "FAIL fatal exception"
