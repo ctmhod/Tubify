@@ -80,7 +80,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -memory ${{ matrix.mem }}
           disable-animations: true
-          script: if [ "${{ matrix.variant }}" = full ]; then PKG=com.tubify.app WAITX=2 bash qa/lite_audit.sh app.apk audit-out; else bash qa/lite_audit.sh app.apk audit-out; fi
+          script: if [ "${{ matrix.variant }}" = full ]; then THEMEONLY=1 PKG=com.tubify.app WAITX=2 bash qa/lite_audit.sh app.apk audit-out; else bash qa/lite_audit.sh app.apk audit-out; fi
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4

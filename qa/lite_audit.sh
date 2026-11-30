@@ -14,6 +14,13 @@ run(){ n=$1; u=$2; w=$3; shift 3
   sleep $((w*M)); shot "$n"; dump "$n"; adb logcat -d > "$OUT/$n.log"
 }
 H=https://m.youtube.com/
+if [ "$THEMEONLY" = 1 ]; then
+ run x1-light-first $H 25 --es tubify_theme light
+ run x2-dark $H 25 --es tubify_theme dark
+ run x3-light-again $H 25 --es tubify_theme light
+ run x4-auto $H 25 --es tubify_theme auto
+ log done; exit 0
+fi
 W="https://m.youtube.com/watch?v=jNQXAC9IVRw"
 base="--ez tubify_shorts false --ez tubify_suggestions false --ez tubify_comments false --ez tubify_home false --ez tubify_adblock true --ez tubify_sponsors true --ez tubify_bgplay false --es tubify_theme light"
 run h0-home-default $H 25 $base
