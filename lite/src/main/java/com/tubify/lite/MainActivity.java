@@ -577,14 +577,25 @@ public class MainActivity extends Activity {
                 + "var old=document.getElementById(ID);"
                 + "if(isSearch()){if(old)old.parentNode.removeChild(old);return;}"
                 + "var logo=document.querySelector(LOGO_SEL)||document.querySelector(LOGO_FB_SEL);"
+                + "var hc=document.querySelector(HC_SEL);"
+                // the element the gear should follow when no known logo element
+                // matches: whatever occupies the logo slot (the row's first element
+                // child that is not the gear, e.g. a doodle/promo variant). When the
+                // row starts with a control (search/voice button - the logo was
+                // swapped out entirely), the gear takes the logo's place at row start.
+                + "var follow=null;"
+                + "if(hc){var slot=hc.firstElementChild;"
+                + "if(slot&&slot.id===ID)slot=slot.nextElementSibling;"
+                + "if(slot&&!slot.matches('button, a, [role=\'button\'], ytm-topbar-menu-button-renderer, ytm-button-renderer'))follow=slot;}"
                 + "if(old){"
                 // still seated right after the logo: correct
                 + "if(logo&&old.previousElementSibling===logo)return;"
-                // logo still gone (ad banner) and gear parked in the header content: fine
-                + "if(!logo&&old.parentNode&&old.parentNode.matches(HC_SEL))return;"
-                // YouTube re-rendered the bar around it: re-seat below, but only
-                // when a seat exists - otherwise keep the visible gear as is
-                + "if(!logo&&!document.querySelector(HC_SEL))return;"
+                // no known logo element (doodle/promo/ad swap): correct when seated
+                // right after the slot occupant, or at the row start when slot empty
+                + "if(!logo&&hc&&follow&&old.previousElementSibling===follow)return;"
+                + "if(!logo&&hc&&!follow&&old.parentNode===hc&&old===hc.firstElementChild)return;"
+                // no row at all (unfamiliar bar layout): keep the visible gear as is
+                + "if(!logo&&!hc)return;"
                 + "old.parentNode.removeChild(old);}"
                 + "var b=document.createElement('button');b.id=ID;b.type='button';"
                 + "b.setAttribute('aria-label','Tubify Lite settings');"
@@ -593,9 +604,11 @@ public class MainActivity extends Activity {
                 + "ev.preventDefault();ev.stopPropagation();"
                 + "try{Tubify.openSettings();}catch(e){}});"
                 + "if(logo&&logo.parentNode){logo.parentNode.insertBefore(b,logo.nextSibling);return;}"
-                // ad banner state: logo temporarily gone - park at the left edge of the
-                // header content instead of vanishing; snaps back when the logo returns
-                + "var hc=document.querySelector(HC_SEL);"
+                // no known logo element (doodle/promo variant, or an ad banner that
+                // swapped the logo out): seat right after whatever occupies the logo
+                // slot, so the gear stays in the header row; snaps back when the
+                // normal logo returns
+                + "if(hc&&follow){hc.insertBefore(b,follow.nextSibling);return;}"
                 + "if(hc)hc.insertBefore(b,hc.firstChild);"
                 + "}"
                 + "ins();"

@@ -166,17 +166,29 @@ function insertGear() {
     return true;
   }
   const logo = document.querySelector(LOGO_SEL) || document.querySelector(LOGO_FALLBACK_SEL);
+  const hc = document.querySelector(HEADER_CONTENT_SEL);
+  // The element the gear should follow when no known logo element matches:
+  // whatever occupies the logo slot (the header row's first element child that
+  // is not the gear) - a doodle/promo variant, say - so the gear stays in the
+  // same row, right after it. When the row starts with a control instead
+  // (search/voice button - the logo was swapped out entirely, e.g. by an ad
+  // banner), the gear takes the logo's place at the row start.
+  let follow = null;
+  if (hc) {
+    let slot = hc.firstElementChild;
+    if (slot && slot.id === GEAR_ID) slot = slot.nextElementSibling;
+    if (slot && !slot.matches("button, a, [role='button'], ytm-topbar-menu-button-renderer, ytm-button-renderer")) follow = slot;
+  }
   if (old) {
     // Seated right after the logo: correct, nothing to do.
     if (logo && old.previousElementSibling === logo) return true;
-    // Logo still gone (ad banner showing) and the gear is on its fallback seat
-    // inside the header content: leave it there.
-    if (!logo && old.parentNode && old.parentNode.matches(HEADER_CONTENT_SEL)) return true;
-    // Anything else means YouTube re-rendered the bar around it (e.g. an ad
-    // banner appeared or disappeared): drop it and re-seat it below - but only
-    // when a seat actually exists; otherwise keep the visible gear as is, so
+    // No known logo element (doodle/promo/ad swap): correct when seated right
+    // after the slot occupant, or at the row start when the slot is empty.
+    if (!logo && hc && follow && old.previousElementSibling === follow) return true;
+    if (!logo && hc && !follow && old.parentNode === hc && old === hc.firstElementChild) return true;
+    // No row at all (unfamiliar bar layout): keep the visible gear as is, so
     // an unfamiliar bar layout can never make it vanish.
-    if (!logo && !document.querySelector(HEADER_CONTENT_SEL)) return true;
+    if (!logo && !hc) return true;
     old.remove();
   }
   const btn = document.createElement("button");
@@ -195,11 +207,14 @@ function insertGear() {
     logo.parentNode.insertBefore(btn, logo.nextSibling);
     return true;
   }
-  // Ad banner state: the logo is temporarily out of the top bar, so the gear
-  // would vanish (the original bug). Park it at the left edge of the header
-  // content instead; the check above snaps it back next to the logo as soon
-  // as the logo returns.
-  const hc = document.querySelector(HEADER_CONTENT_SEL);
+  // No known logo element (doodle/promo variant, or an ad banner that swapped
+  // the logo out of the bar): seat the gear right after whatever occupies the
+  // logo slot, so it stays in the header row instead of vanishing or dropping
+  // onto a line of its own. Snaps back next to the logo as soon as it returns.
+  if (hc && follow) {
+    hc.insertBefore(btn, follow.nextSibling);
+    return true;
+  }
   if (hc) {
     hc.insertBefore(btn, hc.firstChild);
     return true;
