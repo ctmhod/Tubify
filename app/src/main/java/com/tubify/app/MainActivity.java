@@ -1251,6 +1251,9 @@ content.addView(sectionLabel("PLAYBACK"));
         final UpdateManager.Listener listener = () -> {
             String t = um.getTag() == null ? "" : um.getTag();
             if (um.getState() != UpdateManager.State.READY) autoLaunched[0] = false;
+            boolean needPerm = um.getState() == UpdateManager.State.NEED_PERMISSION;
+            title.setText(needPerm ? "Allow installation" : "Check updates");
+            close.setText(needPerm ? "Cancel" : "Close");
             switch (um.getState()) {
                 case IDLE:
                 case CHECKING:
@@ -1293,8 +1296,8 @@ content.addView(sectionLabel("PLAYBACK"));
                     break;
                 case NEED_PERMISSION:
                     bar.setVisibility(View.GONE);
-                    status.setText("To install this update, allow Tubify to install apps. Tap Open settings, turn it on, then come back. The install starts by itself.");
-                    action.setText("Open settings");
+                    status.setText("To install the update, allow Tubify to install other apps. Open Settings?");
+                    action.setText("Open Settings");
                     action.setVisibility(View.VISIBLE);
                     action.setOnClickListener(v -> um.onInstallClicked(MainActivity.this));
                     break;
