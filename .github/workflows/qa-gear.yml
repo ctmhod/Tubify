@@ -68,10 +68,12 @@ jobs:
           set -e
           ls -l apks
           if [ "${{ matrix.name }}" = full ]; then
-            F=$(ls apks/*x86_64-release.apk | head -1)
+            F=$(find apks/app -name '*x86_64-release.apk' | head -1)
           else
-            F=$(ls apks/*universal-release.apk | head -1)
+            F=$(find apks/lite -name '*universal-release.apk' | head -1)
           fi
+          echo "APK: $F"
+          [ -n "$F" ]
           cp "$F" app.apk
       - name: Gear QA
         uses: reactivecircus/android-emulator-runner@v2
