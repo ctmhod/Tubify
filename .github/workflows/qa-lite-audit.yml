@@ -31,12 +31,13 @@ jobs:
           TUBIFY_STORE_FILE: /tmp/sign/tubify.p12
           TUBIFY_STORE_PASSWORD: ${{ secrets.TUBIFY_KEYSTORE_PASSWORD }}
           TUBIFY_KEY_PASSWORD: ${{ secrets.TUBIFY_KEY_PASSWORD }}
-        run: gradle :lite:assembleRelease --no-daemon
+        run: gradle :app:assembleRelease :lite:assembleRelease --no-daemon
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: apks
           path: |
+            app/build/outputs/apk/release/*x86_64-release.apk
             lite/build/outputs/apk/release/*universal-release.apk
           retention-days: 1
 
@@ -51,6 +52,7 @@ jobs:
           - { api: 34, variant: new }
           - { api: 29, variant: new }
           - { api: 34, variant: old }
+          - { api: 29, variant: full }
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
@@ -65,10 +67,12 @@ jobs:
           path: apks
       - name: Pick APK
         run: |
-          if [ "${{ matrix.variant }}" = old ]; then
+          if [ "${{ matrix.variant }}" = full ]; then
+            cp "$(find apks -name '*x86_64-release.apk' | head -1)" app.apk
+          elif [ "${{ matrix.variant }}" = old ]; then
             curl -fsSL -o app.apk https://github.com/ctmhod/Tubify/releases/download/v0.1.77/Tubify-Lite-v0.1.77.apk
           else
-            cp "$(find apks -name '*.apk' | head -1)" app.apk
+            cp "$(find apks -name 'lite*.apk' | head -1)" app.apk
           fi
           ls -l app.apk
       - name: Audit
@@ -79,7 +83,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072
           disable-animations: true
-          script: bash qa/lite_audit.sh app.apk audit-out
+          script: if [ "${{ matrix.variant }}" = full ]; then PKG=com.tubify.app WAITX=2 bash qa/lite_audit.sh app.apk audit-out; else bash qa/lite_audit.sh app.apk audit-out; fi
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
