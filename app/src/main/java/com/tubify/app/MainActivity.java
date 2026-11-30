@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
                     : t.equals("light") ? GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
                     : GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM;
             sRuntime.getSettings().setPreferredColorScheme(v);
+            android.util.Log.i("TubifyTheme", "applyYtTheme theme=" + t + " scheme=" + v);
         } catch (Exception ignored) { }
     }
 
@@ -820,7 +821,9 @@ content.addView(sectionLabel("PLAYBACK"));
                             if ("open-settings".equals(type)) {
                                 runOnUiThread(() -> showSettings());
                             } else if ("log".equals(type)) {
-                                ErrLog.log("ext", ((JSONObject) message).optString("msg"));
+                                String m = ((JSONObject) message).optString("msg");
+                                ErrLog.log("ext", m);
+                                android.util.Log.i("TubifyExt", m);
                             } else if ("path".equals(type)) {
                                 mPagePath = ((JSONObject) message).optString("path", "/");
                             } else if ("tweaks-ready".equals(type)) {
