@@ -70,11 +70,11 @@ else
   adb shell am start -a android.intent.action.VIEW -d "https://m.youtube.com/" -p $PKG >/dev/null 2>&1
   sleep 10
   SZ=$(adb shell wm size | grep -o '[0-9]*x[0-9]*'); SW=${SZ%x*}; SH=${SZ#*x}
-  # gear sits at the right end of the top bar (matches lite's a11y bounds [280,4][320,44] at 320dp)
-  adb shell input tap $((SW-20)) 24
+  # gear sits right after the logo at the LEFT of the top bar (pre-0.1.69 position)
+  adb shell input tap 120 24
   sleep 3
   shot 06-settings-sheet
-  log "NOTE gear tapped at $((SW-20)),24; verify 06-settings-sheet.png visually"
+  log "NOTE gear tapped at 120,24; verify 06-settings-sheet.png visually"
 fi
 
 adb logcat -d > "$OUT/logcat.txt"; if grep -A2 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "Process: $PKG"; then log "FAIL FATAL EXCEPTION"; else log "PASS no fatal exception"; fi
