@@ -1,17 +1,17 @@
 #!/bin/bash
 # usage: lite_audit.sh APK OUTDIR   (Tubify Lite feature audit)
-APK=$1; OUT=$2; PKG=com.tubify.lite
+APK=$1; OUT=$2; PKG=${PKG:-com.tubify.lite}; M=${WAITX:-1}
 mkdir -p "$OUT"; R="$OUT/report.txt"; : > "$R"
 log(){ echo "$*" | tee -a "$R"; }
 shot(){ timeout 60 adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; }
 dump(){ timeout 60 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$OUT/$1.xml" >/dev/null 2>&1 || true; }
 adb uninstall $PKG >/dev/null 2>&1
-adb install -r "$APK" >/dev/null && log "installed $(adb shell getprop ro.build.version.sdk) webview=$(adb shell dumpsys webviewupdate | grep -m1 'Current WebView package' )"
+adb install -r --no-incremental "$APK" >/dev/null && log "installed $(adb shell getprop ro.build.version.sdk) webview=$(adb shell dumpsys webviewupdate | grep -m1 'Current WebView package' )"
 # run NAME URL WAIT extras...
 run(){ n=$1; u=$2; w=$3; shift 3
   adb shell am force-stop $PKG; adb logcat -c
   adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW -d "$u" "$@" >/dev/null 2>&1
-  sleep $w; shot "$n"; dump "$n"; adb logcat -d > "$OUT/$n.log"
+  sleep $((w*M)); shot "$n"; dump "$n"; adb logcat -d > "$OUT/$n.log"
 }
 H=https://m.youtube.com/
 W="https://m.youtube.com/watch?v=jNQXAC9IVRw"
