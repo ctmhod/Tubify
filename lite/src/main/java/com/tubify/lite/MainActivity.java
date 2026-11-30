@@ -523,6 +523,14 @@ public class MainActivity extends Activity {
         // Structural Shorts hider (CSS :has() is unsupported on WebView < 105).
         // One persistent observer reads the live config, so turning the toggle
         // off restores everything and never leaves a stale hider running.
+        // Home feed hider needs the page marker class on <html>: set only on "/".
+        // Nothing in Lite ever set it, so the "Hide home feed" CSS never matched.
+        js += "(function(){var f=function(){var on=(location.pathname==='/');"
+                + "document.documentElement.classList.toggle('tubify-home',on);"
+                + "if(on!==window.__tubifyHomeOn){window.__tubifyHomeOn=on;"
+                + "var g=document.querySelector('ytm-rich-grid-renderer,ytm-single-column-browse-results-renderer');"
+                + "console.log('TUBIFY_TWEAK homeclass='+on+' feedEl='+(g?getComputedStyle(g).display:'none-found'));}};"
+                + "f();if(!window.__tubifyHomeT){window.__tubifyHomeT=setInterval(f,400);}})();";
         js += "window.__tubifyCfg={shorts:" + shorts + "};"
                 + "(function(){var SEL='a[href*=\"/shorts\"],ytm-shorts-lockup-view-model,"
                 + "ytm-shorts-lockup-view-model-v2';"
