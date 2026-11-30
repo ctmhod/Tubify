@@ -20,12 +20,17 @@ grep -q "A new version is available" "$OUT/chk.xml" && log "PASS available text"
 tap "Download" || log "FAIL no Download button"
 for i in $(seq 1 24); do
   sleep 5; dump after
-  grep -qiE "package-installer|packageinstaller|install other apps|Do you want to install|Do you want to update|Allow this app|Install unknown|unknown apps" "$OUT/after.xml" && break
+  grep -qE "Open settings|package-installer|packageinstaller|Do you want to" "$OUT/after.xml" && break
 done
 shot 2-after-download
-if grep -qiE "package-installer|packageinstaller|Do you want to install|Do you want to update" "$OUT/after.xml"; then log "PASS straight to Android installer"
-elif grep -qiE "install other apps|unknown apps|Allow this app|Allow from this source" "$OUT/after.xml"; then log "PASS straight to the allow-installs step (permission not granted yet)"
-else log "FAIL did not reach installer"; fi
+if grep -q "Open settings" "$OUT/after.xml"; then
+  log "PASS permission message with Open settings button shown (no settings screen forced open)"
+  grep -q "allow Tubify to install apps" "$OUT/after.xml" && log "PASS message text" || log "FAIL message text"
+  tap "Open settings" && sleep 4 || log "FAIL no Open settings button"
+  dump set; shot 3-settings
+  grep -qiE "install unknown|unknown apps|Allow from this source|install other apps" "$OUT/set.xml" && log "PASS Open settings opens the allow-installs screen" || log "FAIL settings screen not opened"
+elif grep -qiE "package-installer|packageinstaller|Do you want to" "$OUT/after.xml"; then log "PASS straight to Android installer (already allowed)"
+else log "FAIL did not reach installer or message"; fi
 grep -q 'text="Ready to install"' "$OUT/after.xml" && log "FAIL separate Ready screen still shown" || log "PASS no separate Ready screen"
 adb logcat -d > "$OUT/logcat.txt"
 ! grep -A2 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "Process: $PKG" && log "PASS no fatal exception" || log "FAIL fatal exception"

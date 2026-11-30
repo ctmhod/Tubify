@@ -302,6 +302,15 @@ public class UpdateManager {
         }
     }
 
+    /** After the download: install right away when allowed, otherwise show the permission message with its Open settings button. */
+    public void autoInstallAfterDownload(Activity activity) {
+        if (state != State.READY) return;
+        if (UpdateChecker.canInstall(activity)) { launchInstaller(activity); return; }
+        installPending = true;
+        state = State.NEED_PERMISSION;
+        emit();
+    }
+
     /** The dialog's Install button. */
     public void onInstallClicked(Activity activity) {
         if (state != State.READY && state != State.NEED_PERMISSION) return;
