@@ -173,7 +173,10 @@ function insertGear() {
     // inside the header content: leave it there.
     if (!logo && old.parentNode && old.parentNode.matches(HEADER_CONTENT_SEL)) return true;
     // Anything else means YouTube re-rendered the bar around it (e.g. an ad
-    // banner appeared or disappeared): drop it and re-seat it below.
+    // banner appeared or disappeared): drop it and re-seat it below - but only
+    // when a seat actually exists; otherwise keep the visible gear as is, so
+    // an unfamiliar bar layout can never make it vanish.
+    if (!logo && !document.querySelector(HEADER_CONTENT_SEL)) return true;
     old.remove();
   }
   const btn = document.createElement("button");
