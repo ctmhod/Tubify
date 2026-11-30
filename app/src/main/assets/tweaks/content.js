@@ -4,14 +4,17 @@
 // (re)inject the tweak CSS into this tab, and mirrors the same CSS in a
 // <style> element as a fallback. SPA navigations keep the document, so the
 // injected stylesheet survives in-page navigation. Also injects the Tubify
-// gear button into the YouTube header, next to the search icon on the right.
+// gear button into the YouTube header, right after the logo.
 
 const DEFAULTS = { shorts: false, suggestions: false, comments: false, home: false, sponsors: true, bgplay: false };
 
-// The gear clones the topbar's own icon button, so it inherits YouTube's
-// size, style and colors per page (dark on light bars, white on the watch
-// bar). Only the tap highlight needs a rule.
-const GEAR_CSS = "#tubify-gear{-webkit-tap-highlight-color:transparent;}";
+const GEAR_CSS =
+  "#tubify-gear{display:inline-flex;align-items:center;justify-content:center;" +
+  "width:28px;height:28px;margin-left:-5px;margin-right:5px;padding:0;border:1px solid #20232E;border-radius:50%;" +
+  "background:#12141C;color:#E8EAF0;font-size:16px;line-height:1;" +
+  "vertical-align:middle;flex:0 0 auto;-webkit-tap-highlight-color:transparent;}" +
+  "html.tubify-wide #tubify-gear{margin-left:1px;margin-right:0;}" +
+  "#tubify-gear:active{background:#20232E;}";
 
 // Always-on: remove YouTube's "Open App" prompts (button in the top bar,
 // watch-metadata app promo, open-app bottom sheets, deep-link anchors).
@@ -134,20 +137,21 @@ window.addEventListener("unhandledrejection", (e) => {
   } catch (err) {}
 });
 
-// --- Tubify gear button next to the search icon in the top bar ---
+// --- Tubify gear button next to the YouTube logo ---
 
 const GEAR_ID = "tubify-gear";
-// Material "settings" outline, same 24px box as YouTube's own topbar icons.
-const GEAR_PATH =
-  "M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61" +
-  "l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81" +
-  "c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35c-.59.24-1.13.57-1.62.94" +
-  "l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58" +
-  "c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32" +
-  "c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41" +
-  "h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96" +
-  "c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58z" +
-  "M12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z";
+const LOGO_SEL =
+  "ytm-topbar-logo-renderer, c3-topbar-logo, " +
+  "ytm-mobile-topbar-renderer #logo, a#logo, .mobile-topbar-logo";
+
+// Used only when none of the selectors above match (YouTube markup change).
+const LOGO_FALLBACK_SEL =
+  "ytm-home-logo, ytm-mobile-topbar-renderer a[href='/'], header a[href='/']";
+
+// The top bar's content container: the stable temporary seat used while an ad
+// banner (masthead) has swapped the logo area out of the bar.
+const HEADER_CONTENT_SEL =
+  "ytm-mobile-topbar-renderer div.mobile-topbar-header-content, div.mobile-topbar-header-content";
 
 function isSearchPage() {
   const h = document.querySelector("ytm-mobile-topbar-renderer header");
@@ -161,30 +165,22 @@ function insertGear() {
     if (old) old.remove();
     return true;
   }
-  if (old) return true;
-  const hc = document.querySelector("ytm-mobile-topbar-renderer div.mobile-topbar-header-content") ||
-    document.querySelector("div.mobile-topbar-header-content");
-  if (!hc) return false;
-  const searchBtn = hc.querySelector(
-    "button.topbar-button-search-button, button[aria-label='Search YouTube'], button[aria-label='Search']");
-  const tmpl = searchBtn || hc.querySelector("button");
-  if (!tmpl) return false;
-  const btn = tmpl.cloneNode(true);
+  const logo = document.querySelector(LOGO_SEL) || document.querySelector(LOGO_FALLBACK_SEL);
+  if (old) {
+    // Seated right after the logo: correct, nothing to do.
+    if (logo && old.previousElementSibling === logo) return true;
+    // Logo still gone (ad banner showing) and the gear is on its fallback seat
+    // inside the header content: leave it there.
+    if (!logo && old.parentNode && old.parentNode.matches(HEADER_CONTENT_SEL)) return true;
+    // Anything else means YouTube re-rendered the bar around it (e.g. an ad
+    // banner appeared or disappeared): drop it and re-seat it below.
+    old.remove();
+  }
+  const btn = document.createElement("button");
   btn.id = GEAR_ID;
   btn.type = "button";
   btn.setAttribute("aria-label", "Tubify settings");
-  btn.classList.remove("topbar-button-search-button");
-  btn.innerHTML = "";
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", "24");
-  svg.setAttribute("height", "24");
-  svg.setAttribute("fill", "currentColor");
-  svg.style.pointerEvents = "none";
-  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  p.setAttribute("d", GEAR_PATH);
-  svg.appendChild(p);
-  btn.appendChild(svg);
+  btn.textContent = "\u2699";
   btn.addEventListener("click", (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
@@ -192,16 +188,20 @@ function insertGear() {
       browser.runtime.sendMessage({ type: "tubify-open-settings" });
     } catch (e) {}
   });
-  // After the search icon when it is visible; otherwise first in the icon
-  // group (home shows the search bar, so the gear sits right of the bar).
-  const searchVisible = searchBtn && searchBtn.getBoundingClientRect().width > 0;
-  if (searchVisible) {
-    if (searchBtn.nextSibling) hc.insertBefore(btn, searchBtn.nextSibling);
-    else hc.appendChild(btn);
-  } else {
-    hc.insertBefore(btn, hc.firstChild);
+  if (logo && logo.parentNode) {
+    logo.parentNode.insertBefore(btn, logo.nextSibling);
+    return true;
   }
-  return true;
+  // Ad banner state: the logo is temporarily out of the top bar, so the gear
+  // would vanish (the original bug). Park it at the left edge of the header
+  // content instead; the check above snaps it back next to the logo as soon
+  // as the logo returns.
+  const hc = document.querySelector(HEADER_CONTENT_SEL);
+  if (hc) {
+    hc.insertBefore(btn, hc.firstChild);
+    return true;
+  }
+  return false;
 }
 
 // The masthead renders after document_start and YouTube's SPA re-renders it
