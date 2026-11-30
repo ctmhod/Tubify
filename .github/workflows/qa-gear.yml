@@ -2,7 +2,7 @@ name: Gear placement QA
 on:
   workflow_dispatch:
   push:
-    branches: [qa-gear, fix-gear-revert, fix-gear-doodle, gear-pin]
+    branches: [qa-gear, fix-gear-revert, fix-gear-doodle, gear-pin, gear-float]
 
 jobs:
   build:

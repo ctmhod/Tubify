@@ -8,14 +8,7 @@
 
 const DEFAULTS = { shorts: false, suggestions: false, comments: false, home: false, sponsors: true, bgplay: false };
 
-const GEAR_CSS =
-  "#tubify-gear{display:inline-flex;align-items:center;justify-content:center;" +
-  "width:28px;height:28px;margin-left:-5px;margin-right:5px;padding:0;border:1px solid #20232E;border-radius:50%;" +
-  "background:#12141C;color:#E8EAF0;font-size:16px;line-height:1;" +
-  "vertical-align:middle;flex:0 0 auto;-webkit-tap-highlight-color:transparent;}" +
-  "html.tubify-wide #tubify-gear{margin-left:1px;margin-right:0;}" +
-  "#tubify-gear:active{background:#20232E;}" +
-  "#tubify-gear.tubify-pin{position:fixed!important;top:10px;left:117px;margin:0!important;z-index:2147483647;}";
+const GEAR_CSS = "";
 
 // Always-on: remove YouTube's "Open App" prompts (button in the top bar,
 // watch-metadata app promo, open-app bottom sheets, deep-link anchors).
@@ -138,118 +131,121 @@ window.addEventListener("unhandledrejection", (e) => {
   } catch (err) {}
 });
 
-// --- Tubify gear button next to the YouTube logo ---
+// --- Tubify settings button: small floating, faint, draggable, remembers its spot ---
+(function () {
+  if (window.top !== window) return;
+  if (window.__tubifyGear) return;
+  window.__tubifyGear = 1;
+  var ID = "tubify-gear", KEY = "tubify-gear-pos", SZ = 26, TOPBAR = 56, BOTBAR = 56;
+  var pos = { side: "l", y: 0.45 };
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || "null"); if (sv && (sv.side === "l" || sv.side === "r") && sv.y >= 0 && sv.y <= 1) pos = sv; } catch (e) {}
+  var st = document.createElement("style");
+  st.id = "tubify-gear-css";
+  st.textContent =
+    "#tubify-gear{position:fixed;top:0;left:0;width:" + SZ + "px;height:" + SZ + "px;margin:0;padding:0;box-sizing:border-box;" +
+    "border-radius:8px;background:#12141C;border:1px solid #2a2e3c;display:flex;align-items:center;justify-content:center;" +
+    "opacity:.35;z-index:2147483647;touch-action:none;-webkit-tap-highlight-color:transparent;" +
+    "transition:opacity .25s,transform .2s;transform:translateX(-45%)}" +
+    "#tubify-gear.r{transform:translateX(45%)}" +
+    "#tubify-gear.quiet{opacity:.1}" +
+    "#tubify-gear.on{opacity:1;transform:none}" +
+    "#tubify-gear.drag{transition:none;opacity:1;transform:none}" +
+    "#tubify-gear.off{display:none}" +
+    "#tubify-gear svg{width:16px;height:16px;display:block;pointer-events:none}";
+  (document.head || document.documentElement).appendChild(st);
+  var b = document.createElement("div");
+  b.id = ID;
+  b.setAttribute("role", "button");
+  b.setAttribute("aria-label", "Tubify settings");
+  b.innerHTML = '<svg viewBox="0 0 24 24"><g stroke="#E8EAF0" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="8" x2="21" y2="8"/><line x1="3" y1="16" x2="21" y2="16"/></g><g fill="#E8EAF0"><circle cx="9" cy="8" r="3.4"/><circle cx="15.5" cy="16" r="3.4"/></g></svg>';
 
-const GEAR_ID = "tubify-gear";
-const LOGO_SEL =
-  "ytm-topbar-logo-renderer, c3-topbar-logo, " +
-  "ytm-mobile-topbar-renderer #logo, a#logo, .mobile-topbar-logo";
+  function rectOf(sel) { var e = document.querySelector(sel); if (!e) return null; var r = e.getBoundingClientRect(); return (r.width > 0 && r.height > 0) ? r : null; }
+  /* keep the gear out of the top bar, the bottom bar and the video player */
+  function clampY(y) {
+    var h = window.innerHeight;
+    var top = TOPBAR, bot = BOTBAR;
+    var tb = rectOf("ytm-mobile-topbar-renderer"); if (tb && tb.bottom > 0 && tb.bottom < h / 2) top = Math.max(top, tb.bottom);
+    var pb = rectOf("ytm-pivot-bar-renderer"); if (pb && pb.top > h / 2) bot = Math.max(bot, h - pb.top);
+    var lo = top + 4, hi = h - bot - SZ - 4;
+    if (hi < lo) hi = lo;
+    var py = Math.min(Math.max(y, lo), hi);
+    var pl = rectOf("#player-container-id") || rectOf("ytm-player") || rectOf(".player-container");
+    if (pl && pl.top < h / 2 && py + SZ > pl.top - 2 && py < pl.bottom + 2) {
+      py = pl.bottom + 4;
+      if (py > hi) py = hi;
+    }
+    return py;
+  }
+  function apply() {
+    var py = clampY(pos.y * window.innerHeight);
+    b.style.top = py + "px";
+    if (pos.side === "r") { b.style.left = "auto"; b.style.right = "0"; b.classList.add("r"); }
+    else { b.style.right = "auto"; b.style.left = "0"; b.classList.remove("r"); }
+  }
+  function openIt() { try { browser.runtime.sendMessage({ type: "tubify-open-settings" }); } catch (e) {}; }
+  var moved = false, sx = 0, sy = 0, dragging = false;
+  b.addEventListener("touchstart", function (ev) {
+    var t = ev.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; dragging = true;
+    b.classList.add("on");
+  }, { passive: true });
+  b.addEventListener("touchmove", function (ev) {
+    if (!dragging) return;
+    var t = ev.touches[0];
+    if (!moved && Math.abs(t.clientX - sx) + Math.abs(t.clientY - sy) < 8) return;
+    moved = true; ev.preventDefault();
+    b.classList.add("drag");
+    b.style.right = "auto";
+    b.style.left = Math.max(0, Math.min(window.innerWidth - SZ, t.clientX - SZ / 2)) + "px";
+    b.style.top = Math.max(0, Math.min(window.innerHeight - SZ, t.clientY - SZ / 2)) + "px";
+  }, { passive: false });
+  function endTouch(ev) {
+    if (!dragging) return;
+    dragging = false;
+    b.classList.remove("on"); b.classList.remove("drag");
+    if (moved) {
+      var r = b.getBoundingClientRect();
+      pos = { side: (r.left + SZ / 2 < window.innerWidth / 2) ? "l" : "r", y: Math.max(0, Math.min(1, r.top / window.innerHeight)) };
+      apply();
+      var fin = b.getBoundingClientRect();
+      pos.y = Math.max(0, Math.min(1, fin.top / window.innerHeight));
+      try { localStorage.setItem(KEY, JSON.stringify(pos)); } catch (e) {}
+    } else {
+      if (ev && ev.cancelable) ev.preventDefault();
+      openIt();
+    }
+  }
+  b.addEventListener("touchend", endTouch, false);
+  b.addEventListener("touchcancel", function () { dragging = false; b.classList.remove("on"); b.classList.remove("drag"); apply(); }, false);
+  b.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); }, true);
 
-// Used only when none of the selectors above match (YouTube markup change).
-const LOGO_FALLBACK_SEL =
-  "ytm-home-logo, ytm-mobile-topbar-renderer a[href='/'], header a[href='/']";
-
-// The top bar's content container: the stable temporary seat used while an ad
-// banner (masthead) has swapped the logo area out of the bar.
-const HEADER_CONTENT_SEL =
-  "ytm-mobile-topbar-renderer div.mobile-topbar-header-content, div.mobile-topbar-header-content";
-
-function isSearchPage() {
-  const h = document.querySelector("ytm-mobile-topbar-renderer header");
-  if (h && h.getAttribute("data-mode") === "search") return true;
-  return /^\/(results|search)/.test(location.pathname);
-}
-
-// A YouTube banner (ad, demo, doodle) can push the gear out of the header row.
-// The gear then pins to the usual spot (fixed, same place as next to the normal
-// logo) and goes back into the row when the normal logo is back.
-function normalLogoBack() {
-  const l = document.querySelector(LOGO_SEL);
-  if (!l) return false;
-  const r = l.getBoundingClientRect();
-  return r.top >= 0 && r.top < 40 && r.width > 20 && r.right > 30 && r.right < 150;
-}
-
-function pinIfOff(btn) {
-  if (!btn || btn.classList.contains("tubify-pin")) return;
-  const r = btn.getBoundingClientRect();
-  if (r.width === 0 && r.height === 0) return;
-  if (r.top < 4 || r.top > 18 || r.left < 20 || r.left > 150) {
-    btn.classList.add("tubify-pin");
-    document.documentElement.appendChild(btn);
+  var scrolling = 0, playing = false, typing = false, full = false;
+  function fade() { b.classList.toggle("quiet", !!(scrolling || playing || typing)); }
+  function tick() {
+    if (!document.getElementById(ID)) document.documentElement.appendChild(b);
+    full = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    b.classList.toggle("off", full);
+    var v = document.querySelectorAll("video"), p = false, i;
+    for (i = 0; i < v.length; i++) { if (!v[i].paused && !v[i].ended && v[i].readyState > 2) { p = true; break; } }
+    playing = p;
+    var a = document.activeElement;
+    typing = !!(a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable));
+    fade();
+    if (!dragging) apply();
   }
-}
-
-function insertGear() {
-  let old = document.getElementById(GEAR_ID);
-  if (isSearchPage()) {
-    if (old) old.remove();
-    return true;
-  }
-  if (old && old.classList.contains("tubify-pin")) {
-    if (!normalLogoBack()) return true;
-    old.remove();
-    old = null;
-  }
-  const logo = document.querySelector(LOGO_SEL) || document.querySelector(LOGO_FALLBACK_SEL);
-  const hc = document.querySelector(HEADER_CONTENT_SEL);
-  // The element the gear should follow when no known logo element matches:
-  // whatever occupies the logo slot (the header row's first element child that
-  // is not the gear) - a doodle/promo variant, say - so the gear stays in the
-  // same row, right after it. When the row starts with a control instead
-  // (search/voice button - the logo was swapped out entirely, e.g. by an ad
-  // banner), the gear takes the logo's place at the row start.
-  let follow = null;
-  if (hc) {
-    let slot = hc.firstElementChild;
-    if (slot && slot.id === GEAR_ID) slot = slot.nextElementSibling;
-    if (slot && !slot.matches("button, a, [role=button], ytm-topbar-menu-button-renderer, ytm-button-renderer")) follow = slot;
-  }
-  if (old) {
-    // Seated right after the logo: correct, nothing to do.
-    if (logo && old.previousElementSibling === logo) { pinIfOff(old); return true; }
-    // No known logo element (doodle/promo/ad swap): correct when seated right
-    // after the slot occupant, or at the row start when the slot is empty.
-    if (!logo && hc && follow && old.previousElementSibling === follow) return true;
-    if (!logo && hc && !follow && old.parentNode === hc && old === hc.firstElementChild) return true;
-    // No row at all (unfamiliar bar layout): keep the visible gear as is, so
-    // an unfamiliar bar layout can never make it vanish.
-    if (!logo && !hc) return true;
-    old.remove();
-  }
-  const btn = document.createElement("button");
-  btn.id = GEAR_ID;
-  btn.type = "button";
-  btn.setAttribute("aria-label", "Tubify settings");
-  btn.textContent = "\u2699";
-  btn.addEventListener("click", (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    try {
-      browser.runtime.sendMessage({ type: "tubify-open-settings" });
-    } catch (e) {}
-  });
-  if (logo && logo.parentNode) {
-    logo.parentNode.insertBefore(btn, logo.nextSibling);
-    pinIfOff(btn);
-    return true;
-  }
-  // No known logo element (doodle/promo variant, or an ad banner that swapped
-  // the logo out of the bar): seat the gear right after whatever occupies the
-  // logo slot, so it stays in the header row instead of vanishing or dropping
-  // onto a line of its own. Snaps back next to the logo as soon as it returns.
-  if (hc && follow) {
-    hc.insertBefore(btn, follow.nextSibling);
-    pinIfOff(btn);
-    return true;
-  }
-  if (hc) {
-    hc.insertBefore(btn, hc.firstChild);
-    pinIfOff(btn);
-    return true;
-  }
-  return false;
-}
+  window.addEventListener("scroll", function () {
+    scrolling = 1; fade();
+    clearTimeout(window.__tubifyGearT);
+    window.__tubifyGearT = setTimeout(function () { scrolling = 0; fade(); }, 700);
+  }, { passive: true, capture: true });
+  window.addEventListener("resize", function () { if (!dragging) apply(); });
+  document.addEventListener("fullscreenchange", tick);
+  document.addEventListener("webkitfullscreenchange", tick);
+  document.addEventListener("focusin", tick);
+  document.addEventListener("focusout", function () { setTimeout(tick, 50); });
+  document.documentElement.appendChild(b);
+  apply();
+  setInterval(tick, 1000);
+})();
 
 // The masthead renders after document_start and YouTube's SPA re-renders it
 // on navigation; re-insert the gear whenever it disappears.
@@ -267,10 +263,7 @@ function sweepOpenApp() {
 }
 
 updatePathClass();
-insertGear();
 new MutationObserver(() => {
-  // Always run: it also removes the gear when the page becomes a search page.
-  insertGear();
   sweepOpenApp();
   updatePathClass();
 }).observe(document.documentElement, { childList: true, subtree: true });

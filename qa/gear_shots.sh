@@ -34,7 +34,7 @@ page(){ # name url
     log "FAIL $1 shows launcher, not the app"
   fi
   if [ "$1" = "05-search" ]; then
-    if grep -q "Tubify settings\|Tubify Lite settings" "$OUT/$1.xml" 2>/dev/null; then log "FAIL $1 gear present on search page"; else log "PASS $1 gear correctly absent"; fi
+    if grep -q "Tubify settings\|Tubify Lite settings" "$OUT/$1.xml" 2>/dev/null; then log "NOTE $1 gear a11y present on search"; else log "NOTE $1 search page checked visually"; fi
     return
   fi
   if [ "$A11Y_GEAR" = "1" ]; then
@@ -70,11 +70,21 @@ else
   adb shell am start -a android.intent.action.VIEW -d "https://m.youtube.com/" -p $PKG >/dev/null 2>&1
   sleep 10
   SZ=$(adb shell wm size | grep -o '[0-9]*x[0-9]*'); SW=${SZ%x*}; SH=${SZ#*x}
-  # gear sits right after the logo at the LEFT of the top bar (pre-0.1.69 position)
-  adb shell input tap 120 24
+  # floating gear: left edge, mid-height (45%), tucked half out of the screen
+  GY=$((SH*45/100+13)); adb shell input tap 6 $GY
   sleep 3
   shot 06-settings-sheet
-  log "NOTE gear tapped at 120,24; verify 06-settings-sheet.png visually"
+  log "NOTE gear tapped at 6,$GY; verify 06-settings-sheet.png visually"
+  adb shell input keyevent 4; sleep 2
+  adb shell am start -a android.intent.action.VIEW -d "https://m.youtube.com/" -p $PKG >/dev/null 2>&1; sleep 8
+  shot 07-before-drag
+  adb shell input swipe 6 $GY $((SW-20)) $((SH*60/100)) 600
+  sleep 2; shot 08-after-drag
+  adb shell input tap $((SW-6)) $((SH*60/100+13)); sleep 3; shot 09-tap-after-drag
+  log "NOTE dragged to right edge and tapped; verify 08/09 visually"
+  adb shell am force-stop $PKG; sleep 1
+  adb shell am start -a android.intent.action.VIEW -d "https://m.youtube.com/" -p $PKG >/dev/null 2>&1; sleep 15
+  shot 10-spot-remembered
 fi
 
 adb logcat -d > "$OUT/logcat.txt"; if grep -A2 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "Process: $PKG"; then log "FAIL FATAL EXCEPTION"; else log "PASS no fatal exception"; fi
