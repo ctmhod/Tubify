@@ -567,15 +567,27 @@ public class MainActivity extends Activity {
                 + "font-size:16px;line-height:1;vertical-align:middle;flex:0 0 auto;"
                 + "-webkit-tap-highlight-color:transparent}"
                 + "html.tubify-wide #tubify-gear{margin-left:1px;margin-right:0}"
-                + "#tubify-gear:active{background:#20232E}';"
+                + "#tubify-gear:active{background:#20232E}"
+                + "#tubify-gear.tubify-pin{position:fixed!important;top:10px;left:117px;margin:0!important;z-index:2147483647}';"
                 + "(document.head||document.documentElement).appendChild(st);"
                 + "function isSearch(){"
                 + "var h=document.querySelector('ytm-mobile-topbar-renderer header');"
                 + "if(h&&h.getAttribute('data-mode')==='search')return true;"
                 + "var p=location.pathname;return p.indexOf('/results')===0||p.indexOf('/search')===0;}"
+                // a YouTube banner can push the gear out of the header row: pin it to
+                // the usual spot (fixed) and put it back in the row when the normal
+                // logo is back
+                + "function logoBack(){var l=document.querySelector(LOGO_SEL);if(!l)return false;"
+                + "var r=l.getBoundingClientRect();return r.top>=0&&r.top<40&&r.width>20&&r.right>30&&r.right<150;}"
+                + "function pinIfOff(b){if(!b||b.classList.contains('tubify-pin'))return;"
+                + "var r=b.getBoundingClientRect();if(r.width===0&&r.height===0)return;"
+                + "if(r.top<4||r.top>18||r.left<20||r.left>150){b.classList.add('tubify-pin');"
+                + "document.documentElement.appendChild(b);}}"
                 + "function ins(){"
                 + "var old=document.getElementById(ID);"
                 + "if(isSearch()){if(old)old.parentNode.removeChild(old);return;}"
+                + "if(old&&old.classList.contains('tubify-pin')){if(!logoBack())return;"
+                + "old.parentNode.removeChild(old);old=null;}"
                 + "var logo=document.querySelector(LOGO_SEL)||document.querySelector(LOGO_FB_SEL);"
                 + "var hc=document.querySelector(HC_SEL);"
                 // the element the gear should follow when no known logo element
@@ -589,7 +601,7 @@ public class MainActivity extends Activity {
                 + "if(slot&&!slot.matches('button, a, [role=button], ytm-topbar-menu-button-renderer, ytm-button-renderer'))follow=slot;}"
                 + "if(old){"
                 // still seated right after the logo: correct
-                + "if(logo&&old.previousElementSibling===logo)return;"
+                + "if(logo&&old.previousElementSibling===logo){pinIfOff(old);return;}"
                 // no known logo element (doodle/promo/ad swap): correct when seated
                 // right after the slot occupant, or at the row start when slot empty
                 + "if(!logo&&hc&&follow&&old.previousElementSibling===follow)return;"
@@ -603,13 +615,13 @@ public class MainActivity extends Activity {
                 + "b.addEventListener('click',function(ev){"
                 + "ev.preventDefault();ev.stopPropagation();"
                 + "try{Tubify.openSettings();}catch(e){}});"
-                + "if(logo&&logo.parentNode){logo.parentNode.insertBefore(b,logo.nextSibling);return;}"
+                + "if(logo&&logo.parentNode){logo.parentNode.insertBefore(b,logo.nextSibling);pinIfOff(b);return;}"
                 // no known logo element (doodle/promo variant, or an ad banner that
                 // swapped the logo out): seat right after whatever occupies the logo
                 // slot, so the gear stays in the header row; snaps back when the
                 // normal logo returns
-                + "if(hc&&follow){hc.insertBefore(b,follow.nextSibling);return;}"
-                + "if(hc)hc.insertBefore(b,hc.firstChild);"
+                + "if(hc&&follow){hc.insertBefore(b,follow.nextSibling);pinIfOff(b);return;}"
+                + "if(hc){hc.insertBefore(b,hc.firstChild);pinIfOff(b);}"
                 + "}"
                 + "ins();"
                 + "var LP=null;"

@@ -14,7 +14,8 @@ const GEAR_CSS =
   "background:#12141C;color:#E8EAF0;font-size:16px;line-height:1;" +
   "vertical-align:middle;flex:0 0 auto;-webkit-tap-highlight-color:transparent;}" +
   "html.tubify-wide #tubify-gear{margin-left:1px;margin-right:0;}" +
-  "#tubify-gear:active{background:#20232E;}";
+  "#tubify-gear:active{background:#20232E;}" +
+  "#tubify-gear.tubify-pin{position:fixed!important;top:10px;left:117px;margin:0!important;z-index:2147483647;}";
 
 // Always-on: remove YouTube's "Open App" prompts (button in the top bar,
 // watch-metadata app promo, open-app bottom sheets, deep-link anchors).
@@ -159,11 +160,36 @@ function isSearchPage() {
   return /^\/(results|search)/.test(location.pathname);
 }
 
+// A YouTube banner (ad, demo, doodle) can push the gear out of the header row.
+// The gear then pins to the usual spot (fixed, same place as next to the normal
+// logo) and goes back into the row when the normal logo is back.
+function normalLogoBack() {
+  const l = document.querySelector(LOGO_SEL);
+  if (!l) return false;
+  const r = l.getBoundingClientRect();
+  return r.top >= 0 && r.top < 40 && r.width > 20 && r.right > 30 && r.right < 150;
+}
+
+function pinIfOff(btn) {
+  if (!btn || btn.classList.contains("tubify-pin")) return;
+  const r = btn.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return;
+  if (r.top < 4 || r.top > 18 || r.left < 20 || r.left > 150) {
+    btn.classList.add("tubify-pin");
+    document.documentElement.appendChild(btn);
+  }
+}
+
 function insertGear() {
-  const old = document.getElementById(GEAR_ID);
+  let old = document.getElementById(GEAR_ID);
   if (isSearchPage()) {
     if (old) old.remove();
     return true;
+  }
+  if (old && old.classList.contains("tubify-pin")) {
+    if (!normalLogoBack()) return true;
+    old.remove();
+    old = null;
   }
   const logo = document.querySelector(LOGO_SEL) || document.querySelector(LOGO_FALLBACK_SEL);
   const hc = document.querySelector(HEADER_CONTENT_SEL);
@@ -181,7 +207,7 @@ function insertGear() {
   }
   if (old) {
     // Seated right after the logo: correct, nothing to do.
-    if (logo && old.previousElementSibling === logo) return true;
+    if (logo && old.previousElementSibling === logo) { pinIfOff(old); return true; }
     // No known logo element (doodle/promo/ad swap): correct when seated right
     // after the slot occupant, or at the row start when the slot is empty.
     if (!logo && hc && follow && old.previousElementSibling === follow) return true;
@@ -205,6 +231,7 @@ function insertGear() {
   });
   if (logo && logo.parentNode) {
     logo.parentNode.insertBefore(btn, logo.nextSibling);
+    pinIfOff(btn);
     return true;
   }
   // No known logo element (doodle/promo variant, or an ad banner that swapped
@@ -213,10 +240,12 @@ function insertGear() {
   // onto a line of its own. Snaps back next to the logo as soon as it returns.
   if (hc && follow) {
     hc.insertBefore(btn, follow.nextSibling);
+    pinIfOff(btn);
     return true;
   }
   if (hc) {
     hc.insertBefore(btn, hc.firstChild);
+    pinIfOff(btn);
     return true;
   }
   return false;
