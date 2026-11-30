@@ -23,6 +23,10 @@ grabprof(){ # grabprof TAG : dump Gecko profile theme state via adb root
   if [ -n "$prof" ]; then
     adb shell "cat '$prof/prefs.js'" > "$OUT/prefs-$t.js" 2>/dev/null || true
     adb shell "ls '$prof/storage/default/' 2>/dev/null" > "$OUT/storage-$t.txt" 2>/dev/null || true
+    adb shell "ls -R '$prof/storage/default/'https+++m.youtube.com/ 2>/dev/null" > "$OUT/storage-tree-$t.txt" 2>/dev/null || true
+    for s in $(adb shell "ls '$prof/storage/default/https+++m.youtube.com/idb/' 2>/dev/null" | tr -d '\r' | grep -a sqlite | grep -av '\-'); do
+      adb shell "cat '$prof/storage/default/https+++m.youtube.com/idb/$s'" > "$OUT/idb-$t-$s" 2>/dev/null || true
+    done
     for d in $(adb shell "ls -d '$prof/storage/default/'*youtube* 2>/dev/null" | tr -d '\r'); do
       b=$(basename "$d" | tr -cd 'A-Za-z0-9+_-')
       adb shell "cat '$d/ls/data.sqlite'" > "$OUT/ls-$t-$b.sqlite" 2>/dev/null || true
@@ -35,6 +39,7 @@ if [ "$THEMEONLY" = 1 ]; then
  run x2-dark "$H" 25 --es tubify_theme dark --ez tubify_probe true
  grabprof after-x2
  run x3-light-again "$H" 25 --es tubify_theme light --ez tubify_probe true
+ adb shell input swipe 160 250 160 600; sleep $((15*M)); shot x3r-reloaded; dump x3r-reloaded; adb logcat -d > "$OUT/x3r-reloaded.log"
  grabprof after-x3
  run x3b-light-twice "$H" 25 --es tubify_theme light --ez tubify_probe true
  run x4-auto "$H" 25 --es tubify_theme auto --ez tubify_probe true
