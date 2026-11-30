@@ -1490,8 +1490,10 @@ content.addView(sectionLabel("PLAYBACK"));
 
         final UpdateManager um = UpdateManager.get(this);
         UpdateManager.slowDownloadForTesting = getIntent().hasExtra("tubify_slow_download");
+        final boolean[] autoLaunched = {false};
         final UpdateManager.Listener listener = () -> {
             String t = um.getTag() == null ? "" : um.getTag();
+            if (um.getState() != UpdateManager.State.READY) autoLaunched[0] = false;
             switch (um.getState()) {
                 case IDLE:
                 case CHECKING:
@@ -1526,6 +1528,11 @@ content.addView(sectionLabel("PLAYBACK"));
                     action.setText("Install");
                     action.setVisibility(View.VISIBLE);
                     action.setOnClickListener(v -> um.onInstallClicked(MainActivity.this));
+                    // No separate "ready" step: after the download, go straight to Android's installer.
+                    if (!autoLaunched[0]) {
+                        autoLaunched[0] = true;
+                        um.onInstallClicked(MainActivity.this);
+                    }
                     break;
                 case NEED_PERMISSION:
                     bar.setVisibility(View.GONE);
