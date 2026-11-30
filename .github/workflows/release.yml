@@ -211,7 +211,7 @@ jobs:
           cd out
           SIZES=""
           for f in *.apk; do SIZES="$SIZES $f: $(du -h "$f" | cut -f1)."; done
-          NOTES="Tubify v$VERSION: fixed Check for updates in Tubify Lite always saying "Ready to install" even when you were already on the latest version. Lite now reports its real version, so it says you are on the latest version when you are. Nothing else changed. Tubify Full: start with the all-universal APK (works on every device), or pick a smaller per-architecture build: arm64-v8a, armeabi-v7a, x86, x86_64. Tubify Lite ships as ONE APK that works on every device, listed first. Requires Android 10+. Sizes:$SIZES"
+          NOTES="Tubify v$VERSION: fixed Check for updates in Tubify Lite always saying Ready to install even when you were already on the latest version. Lite now reports its real version, so it says you are on the latest version when you are. Nothing else changed. Tubify Full: start with the all-universal APK (works on every device), or pick a smaller per-architecture build: arm64-v8a, armeabi-v7a, x86, x86_64. Tubify Lite ships as ONE APK that works on every device, listed first. Requires Android 10+. Sizes:$SIZES"
           # Universal files are uploaded first (GitHub lists assets alphabetically: Tubify-Lite..., then Tubify-v...-all-universal, then the per-ABI builds).
           gh release create "v$VERSION" --title "Tubify v$VERSION" --notes "$NOTES" --latest \
             "Tubify-Lite-v$VERSION.apk" "Tubify-v$VERSION-all-universal.apk" \
