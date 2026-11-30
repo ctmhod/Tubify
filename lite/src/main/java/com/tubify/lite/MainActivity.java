@@ -586,7 +586,7 @@ public class MainActivity extends Activity {
                 + "var follow=null;"
                 + "if(hc){var slot=hc.firstElementChild;"
                 + "if(slot&&slot.id===ID)slot=slot.nextElementSibling;"
-                + "if(slot&&!slot.matches('button, a, [role=\'button\'], ytm-topbar-menu-button-renderer, ytm-button-renderer'))follow=slot;}"
+                + "if(slot&&!slot.matches('button, a, [role=button], ytm-topbar-menu-button-renderer, ytm-button-renderer'))follow=slot;}"
                 + "if(old){"
                 // still seated right after the logo: correct
                 + "if(logo&&old.previousElementSibling===logo)return;"
