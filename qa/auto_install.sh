@@ -20,13 +20,13 @@ grep -q "A new version is available" "$OUT/chk.xml" && log "PASS available text"
 tap "Download" || log "FAIL no Download button"
 for i in $(seq 1 24); do
   sleep 5; dump after
-  grep -qE "Open settings|package-installer|packageinstaller|Do you want to" "$OUT/after.xml" && break
+  grep -qE "Open Settings|package-installer|packageinstaller|Do you want to" "$OUT/after.xml" && break
 done
 shot 2-after-download
-if grep -q "Open settings" "$OUT/after.xml"; then
-  log "PASS permission message with Open settings button shown (no settings screen forced open)"
-  grep -q "allow Tubify to install apps" "$OUT/after.xml" && log "PASS message text" || log "FAIL message text"
-  tap "Open settings" && sleep 4 || log "FAIL no Open settings button"
+if grep -q "Open Settings" "$OUT/after.xml"; then
+  log "PASS permission message with Open Settings button shown (no settings screen forced open)"
+  grep -q "to install other apps" "$OUT/after.xml" && log "PASS message text" || log "FAIL message text"
+  tap "Open Settings" && sleep 4 || log "FAIL no Open settings button"
   dump set; shot 3-settings
   grep -qiE "install unknown|unknown apps|Allow from this source|install other apps" "$OUT/set.xml" && log "PASS Open settings opens the allow-installs screen" || log "FAIL settings screen not opened"
 elif grep -qiE "package-installer|packageinstaller|Do you want to" "$OUT/after.xml"; then log "PASS straight to Android installer (already allowed)"
