@@ -1288,13 +1288,13 @@ content.addView(sectionLabel("PLAYBACK"));
                     // No separate "ready" step: after the download, go straight to Android's installer.
                     if (!autoLaunched[0]) {
                         autoLaunched[0] = true;
-                        um.onInstallClicked(MainActivity.this);
+                        um.autoInstallAfterDownload(MainActivity.this);
                     }
                     break;
                 case NEED_PERMISSION:
                     bar.setVisibility(View.GONE);
-                    status.setText("Allow this app to install updates on the next screen. Installation starts by itself when you come back.");
-                    action.setText("Install");
+                    status.setText("To install this update, allow Tubify to install apps. Tap Open settings, turn it on, then come back. The install starts by itself.");
+                    action.setText("Open settings");
                     action.setVisibility(View.VISIBLE);
                     action.setOnClickListener(v -> um.onInstallClicked(MainActivity.this));
                     break;
