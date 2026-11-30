@@ -2,7 +2,7 @@ name: Lite WebView QA
 on:
   workflow_dispatch:
   push:
-    branches: [lite-tt]
+    branches: [lite-tt, lite-fix]
 
 jobs:
   build:

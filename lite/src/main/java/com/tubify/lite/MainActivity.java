@@ -560,6 +560,7 @@ public class MainActivity extends Activity {
                 + "(function () {\n"
                 + "if (window.top !== window) return;\n"
                 + "if (window.__tubifyGear) return;\n"
+                + "try {\n"
                 + "window.__tubifyGear = 1;\n"
                 + "var ID = \"tubify-gear\", KEY = \"tubify-gear-pos\", SZ = 48, TOPBAR = 56, BOTBAR = 56;\n"
                 + "var pos = { side: \"l\", y: 0.45 };\n"
@@ -582,7 +583,14 @@ public class MainActivity extends Activity {
                 + "b.id = ID;\n"
                 + "b.setAttribute(\"role\", \"button\");\n"
                 + "b.setAttribute(\"aria-label\", \"Tubify settings\");\n"
-                + "b.innerHTML = '<svg viewBox=\"0 0 24 24\"><g stroke=\"#E8EAF0\" stroke-width=\"2.4\" stroke-linecap=\"round\"><line x1=\"3\" y1=\"8\" x2=\"21\" y2=\"8\"/><line x1=\"3\" y1=\"16\" x2=\"21\" y2=\"16\"/></g><g fill=\"#E8EAF0\"><circle cx=\"9\" cy=\"8\" r=\"3.4\"/><circle cx=\"15.5\" cy=\"16\" r=\"3.4\"/></g></svg>';\n"
+                + "var NS = \"http://www.w3.org/2000/svg\";\n"
+                + "function mk(n, at) { var e = document.createElementNS(NS, n); for (var k in at) e.setAttribute(k, at[k]); return e; }\n"
+                + "var svg = mk(\"svg\", { viewBox: \"0 0 24 24\" });\n"
+                + "var g1 = mk(\"g\", { stroke: \"#E8EAF0\", \"stroke-width\": \"2.4\", \"stroke-linecap\": \"round\" });\n"
+                + "g1.appendChild(mk(\"line\", { x1: 3, y1: 8, x2: 21, y2: 8 })); g1.appendChild(mk(\"line\", { x1: 3, y1: 16, x2: 21, y2: 16 }));\n"
+                + "var g2 = mk(\"g\", { fill: \"#E8EAF0\" });\n"
+                + "g2.appendChild(mk(\"circle\", { cx: 9, cy: 8, r: 3.4 })); g2.appendChild(mk(\"circle\", { cx: 15.5, cy: 16, r: 3.4 }));\n"
+                + "svg.appendChild(g1); svg.appendChild(g2); b.appendChild(svg);"
                 + "function rectOf(sel) { var e = document.querySelector(sel); if (!e) return null; var r = e.getBoundingClientRect(); return (r.width > 0 && r.height > 0) ? r : null; }\n"
                 + "/* keep the gear out of the top bar, the bottom bar and the video player */\n"
                 + "function clampY(y) {\n"
@@ -668,6 +676,7 @@ public class MainActivity extends Activity {
                 + "document.documentElement.appendChild(b);\n"
                 + "apply();\n"
                 + "setInterval(tick, 1000);\n"
+                + "} catch (e) { window.__tubifyGear = 0; console.log(\"TUBIFY_GEAR_ERR \" + e); }\n"
                 + "})();\n";
         mWeb.evaluateJavascript(js, null);
     }
