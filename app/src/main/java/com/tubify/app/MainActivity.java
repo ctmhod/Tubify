@@ -355,7 +355,7 @@ public class MainActivity extends Activity {
 
     // --- Settings sheet (dark, rounded cards, switches) --------------------
     // The settings gear itself lives inside the YouTube header, injected by
-    // the tweaks extension next to the search icon.
+    // the tweaks extension next to the logo.
 
     private void showSettings() {
         mPendingToggles.clear();
