@@ -174,13 +174,17 @@ function insertGear() {
   btn.type = "button";
   btn.setAttribute("aria-label", "Tubify settings");
   btn.classList.remove("topbar-button-search-button");
-  const svg = btn.querySelector("svg");
-  if (svg) {
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("d", GEAR_PATH);
-    svg.appendChild(p);
-  }
+  btn.innerHTML = "";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "24");
+  svg.setAttribute("height", "24");
+  svg.setAttribute("fill", "currentColor");
+  svg.style.pointerEvents = "none";
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", GEAR_PATH);
+  svg.appendChild(p);
+  btn.appendChild(svg);
   btn.addEventListener("click", (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
