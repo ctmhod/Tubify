@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private final java.util.HashMap<String, Boolean> mPendingToggles = new java.util.HashMap<>();
     private final java.util.HashMap<String, Switch> mSettingSwitches = new java.util.HashMap<>();
     private String mPendingTheme = null;
+    private boolean mProbe = false;
     private TextView mThemeSubtitle = null;
 
     private boolean isDark() {
@@ -134,6 +135,7 @@ public class MainActivity extends Activity {
                 mPrefs.edit().putBoolean(k, getIntent().getBooleanExtra("tubify_" + k, false)).apply();
             }
         }
+        mProbe = getIntent().getBooleanExtra("tubify_probe", false);
         resolveTheme();
         applyImmersive();
 
@@ -872,6 +874,7 @@ content.addView(sectionLabel("PLAYBACK"));
             msg.put("home", mPrefs.getBoolean("home", false));
             msg.put("sponsors", mPrefs.getBoolean("sponsors", true));
             msg.put("bgplay", mPrefs.getBoolean("bgplay", false));
+            msg.put("probe", mProbe);
             mTweaksPort.postMessage(msg);
         } catch (JSONException ignored) {
         }

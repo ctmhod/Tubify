@@ -105,18 +105,24 @@ try {
 browser.storage.local.get("settings").then((res) => {
   lastSettings = Object.assign({}, DEFAULTS, res.settings || {});
   apply(lastSettings);
+  maybeProbe(lastSettings);
 });
 
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.settings) {
     lastSettings = Object.assign({}, DEFAULTS, changes.settings.newValue || {});
     apply(lastSettings);
+    maybeProbe(lastSettings);
   }
 });
 
-// QA probe: when the URL hash asks for it, report what the page actually
-// sees for the color scheme, so emulator runs can prove theme behavior.
-if (location.hash.indexOf("tubify-probe") !== -1) {
+// QA probe: when the app asks for it (probe flag in settings), report what
+// the page actually sees for the color scheme, so emulator runs can prove
+// theme behavior.
+let probeArmed = false;
+function maybeProbe(s) {
+  if (probeArmed || !s || !s.probe) return;
+  probeArmed = true;
   const probe = () => {
     let mq = "?", bg = "?", hd = "?";
     try { mq = String(matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) {}
