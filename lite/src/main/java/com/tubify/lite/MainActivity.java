@@ -193,6 +193,10 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) {
             mWeb.restoreState(savedInstanceState);
+            // A restored page fires no onPageFinished, so injectGear() would
+            // never run and the floating gear would be missing. Retry on a
+            // timer instead; the injected script guards against duplicates.
+            scheduleGearRetries();
         } else {
             String t = ytTarget(getIntent());
             mWeb.loadUrl(t != null ? t : HOME);
@@ -382,6 +386,7 @@ public class MainActivity extends Activity {
             injectAdSkipper();
             injectSponsorBlock();
             injectGear();
+            scheduleGearRetries();
             if (getIntent().getBooleanExtra("tubify_dump_dom", false)) {
                 final WebView wv = view;
                 wv.postDelayed(() -> wv.evaluateJavascript(DUMP_JS, null), 9000);
@@ -556,14 +561,14 @@ public class MainActivity extends Activity {
                 + "if (window.top !== window) return;\n"
                 + "if (window.__tubifyGear) return;\n"
                 + "window.__tubifyGear = 1;\n"
-                + "var ID = \"tubify-gear\", KEY = \"tubify-gear-pos\", SZ = 26, TOPBAR = 56, BOTBAR = 56;\n"
+                + "var ID = \"tubify-gear\", KEY = \"tubify-gear-pos\", SZ = 48, TOPBAR = 56, BOTBAR = 56;\n"
                 + "var pos = { side: \"l\", y: 0.45 };\n"
                 + "try { var sv = JSON.parse(localStorage.getItem(KEY) || \"null\"); if (sv && (sv.side === \"l\" || sv.side === \"r\") && sv.y >= 0 && sv.y <= 1) pos = sv; } catch (e) {}\n"
                 + "var st = document.createElement(\"style\");\n"
                 + "st.id = \"tubify-gear-css\";\n"
                 + "st.textContent =\n"
                 + "\"#tubify-gear{position:fixed;top:0;left:0;width:\" + SZ + \"px;height:\" + SZ + \"px;margin:0;padding:0;box-sizing:border-box;\" +\n"
-                + "\"border-radius:8px;background:#12141C;border:1px solid #2a2e3c;display:flex;align-items:center;justify-content:center;\" +\n"
+                + "\"border-radius:14px;background:#12141C;border:1px solid #2a2e3c;display:flex;align-items:center;justify-content:center;\" +\n"
                 + "\"opacity:.35;z-index:2147483647;touch-action:none;-webkit-tap-highlight-color:transparent;\" +\n"
                 + "\"transition:opacity .25s,transform .2s;transform:translateX(-30%)}\" +\n"
                 + "\"#tubify-gear.r{transform:translateX(30%)}\" +\n"
@@ -571,7 +576,7 @@ public class MainActivity extends Activity {
                 + "\"#tubify-gear.on{opacity:1;transform:none}\" +\n"
                 + "\"#tubify-gear.drag{transition:none;opacity:1;transform:none}\" +\n"
                 + "\"#tubify-gear.off{display:none}\" +\n"
-                + "\"#tubify-gear svg{width:16px;height:16px;display:block;pointer-events:none}\";\n"
+                + "\"#tubify-gear svg{width:30px;height:30px;display:block;pointer-events:none}\";\n"
                 + "(document.head || document.documentElement).appendChild(st);\n"
                 + "var b = document.createElement(\"div\");\n"
                 + "b.id = ID;\n"
@@ -1393,6 +1398,15 @@ content.addView(sectionLabel("PLAYBACK"));
         // Returning from the unknown-apps permission screen: if an install was
         // waiting, UpdateManager launches the system installer directly, once.
         UpdateManager.get(this).onHostResume(this);
+        scheduleGearRetries();
+    }
+
+    /** Re-runs the gear injection a few times; the JS guards against duplicates. */
+    private void scheduleGearRetries() {
+        if (mWeb == null) return;
+        for (int d : new int[]{1500, 5000, 12000}) {
+            mWeb.postDelayed(this::injectGear, d);
+        }
     }
 
     @Override

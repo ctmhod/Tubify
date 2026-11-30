@@ -136,14 +136,14 @@ window.addEventListener("unhandledrejection", (e) => {
   if (window.top !== window) return;
   if (window.__tubifyGear) return;
   window.__tubifyGear = 1;
-  var ID = "tubify-gear", KEY = "tubify-gear-pos", SZ = 26, TOPBAR = 56, BOTBAR = 56;
+  var ID = "tubify-gear", KEY = "tubify-gear-pos", SZ = 48, TOPBAR = 56, BOTBAR = 56;
   var pos = { side: "l", y: 0.45 };
   try { var sv = JSON.parse(localStorage.getItem(KEY) || "null"); if (sv && (sv.side === "l" || sv.side === "r") && sv.y >= 0 && sv.y <= 1) pos = sv; } catch (e) {}
   var st = document.createElement("style");
   st.id = "tubify-gear-css";
   st.textContent =
     "#tubify-gear{position:fixed;top:0;left:0;width:" + SZ + "px;height:" + SZ + "px;margin:0;padding:0;box-sizing:border-box;" +
-    "border-radius:8px;background:#12141C;border:1px solid #2a2e3c;display:flex;align-items:center;justify-content:center;" +
+    "border-radius:14px;background:#12141C;border:1px solid #2a2e3c;display:flex;align-items:center;justify-content:center;" +
     "opacity:.35;z-index:2147483647;touch-action:none;-webkit-tap-highlight-color:transparent;" +
     "transition:opacity .25s,transform .2s;transform:translateX(-30%)}" +
     "#tubify-gear.r{transform:translateX(30%)}" +
@@ -151,7 +151,7 @@ window.addEventListener("unhandledrejection", (e) => {
     "#tubify-gear.on{opacity:1;transform:none}" +
     "#tubify-gear.drag{transition:none;opacity:1;transform:none}" +
     "#tubify-gear.off{display:none}" +
-    "#tubify-gear svg{width:16px;height:16px;display:block;pointer-events:none}";
+    "#tubify-gear svg{width:30px;height:30px;display:block;pointer-events:none}";
   (document.head || document.documentElement).appendChild(st);
   var b = document.createElement("div");
   b.id = ID;
