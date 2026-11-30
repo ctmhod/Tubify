@@ -33,6 +33,8 @@ jobs:
         run: |
           V=$(grep -m1 'versionName =' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
           test -n "$V"
+          LV=$(grep -m1 'versionName =' lite/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ "$LV" != "$V" ]; then echo "Lite versionName $LV does not match app versionName $V - the in-app updater would offer an update forever"; exit 1; fi
           echo "version=$V" >> $GITHUB_OUTPUT
           echo "VERSION=$V" >> $GITHUB_ENV
           echo "Building Tubify v$V"
@@ -209,7 +211,7 @@ jobs:
           cd out
           SIZES=""
           for f in *.apk; do SIZES="$SIZES $f: $(du -h "$f" | cut -f1)."; done
-          NOTES="Tubify v$VERSION: the thin gray scroll line no longer shows on the right side of the settings sheet while you scroll it, in both Tubify and Tubify Lite. Scrolling works the same. The Error log row in About (shown only when Android Developer options are on) now has a gray line under it saying what it does. Nothing else changed. Tubify Full: start with the all-universal APK (works on every device), or pick a smaller per-architecture build: arm64-v8a, armeabi-v7a, x86, x86_64. Tubify Lite ships as ONE APK that works on every device, listed first. Requires Android 10+. Sizes:$SIZES"
+          NOTES="Tubify v$VERSION: fixed Check for updates in Tubify Lite always saying "Ready to install" even when you were already on the latest version. Lite now reports its real version, so it says you are on the latest version when you are. Nothing else changed. Tubify Full: start with the all-universal APK (works on every device), or pick a smaller per-architecture build: arm64-v8a, armeabi-v7a, x86, x86_64. Tubify Lite ships as ONE APK that works on every device, listed first. Requires Android 10+. Sizes:$SIZES"
           # Universal files are uploaded first (GitHub lists assets alphabetically: Tubify-Lite..., then Tubify-v...-all-universal, then the per-ABI builds).
           gh release create "v$VERSION" --title "Tubify v$VERSION" --notes "$NOTES" --latest \
             "Tubify-Lite-v$VERSION.apk" "Tubify-v$VERSION-all-universal.apk" \

@@ -1,0 +1,97 @@
+name: Update check QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix-update-check]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14"
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" || true
+      - name: Decode keystore
+        run: |
+          mkdir -p /tmp/sign
+          echo "${{ secrets.TUBIFY_KEYSTORE_B64 }}" | base64 -d > /tmp/sign/tubify.p12
+      - name: Build release APKs
+        env:
+          TUBIFY_STORE_FILE: /tmp/sign/tubify.p12
+          TUBIFY_STORE_PASSWORD: ${{ secrets.TUBIFY_KEYSTORE_PASSWORD }}
+          TUBIFY_KEY_PASSWORD: ${{ secrets.TUBIFY_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease :lite:assembleRelease --no-daemon
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: |
+            app/build/outputs/apk/release/*x86_64-release.apk
+            lite/build/outputs/apk/release/*universal-release.apk
+          retention-days: 1
+
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: fixed-full, pkg: com.tubify.app, src: new, wait: 45, gpu: swangle_indirect, mem: 4096, expect: latest }
+          - { name: fixed-lite, pkg: com.tubify.lite, src: new, wait: 20, gpu: swiftshader_indirect, mem: 3072, expect: latest }
+          - { name: repro-lite-v0.1.70, pkg: com.tubify.lite, src: rel, asset: 'Tubify-Lite-*.apk', wait: 20, gpu: swiftshader_indirect, mem: 3072, expect: update }
+          - { name: repro-full-v0.1.70, pkg: com.tubify.app, src: rel, asset: '*-x86_64.apk', wait: 45, gpu: swangle_indirect, mem: 4096, expect: latest }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Download built APKs
+        if: ${{ matrix.src == 'new' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: apks
+      - name: Pick APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          if [ "${{ matrix.src }}" = rel ]; then
+            mkdir -p rel && gh release download v0.1.70 -p '${{ matrix.asset }}' -D rel
+            F=$(ls rel/*.apk | head -1)
+          elif [ "${{ matrix.pkg }}" = com.tubify.app ]; then
+            F=$(find apks/app -name '*x86_64-release.apk' | head -1)
+          else
+            F=$(find apks/lite -name '*universal-release.apk' | head -1)
+          fi
+          echo "APK: $F"; [ -n "$F" ]; cp "$F" app.apk
+      - name: Update check QA
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -memory ${{ matrix.mem }}
+          disable-animations: true
+          script: bash qa/update_check.sh ${{ matrix.pkg }} app.apk upd-out-${{ matrix.name }} ${{ matrix.wait }} ${{ matrix.expect }}
+      - name: Upload QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upd-${{ matrix.name }}
+          path: upd-out-${{ matrix.name }}
