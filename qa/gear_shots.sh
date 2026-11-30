@@ -5,34 +5,41 @@ PKG=$1; APK=$2; OUT=$3; W=$4; GEAR=${5:-"Tubify settings"}
 mkdir -p "$OUT"; R="$OUT/report.txt"; : > "$R"
 adb(){ timeout 60 /usr/bin/env adb "$@"; }
 log(){ echo "$*" | tee -a "$R"; }
-shot(){ timeout 60 adb shell screencap -p /sdcard/s.png; timeout 60 adb pull /sdcard/s.png "$OUT/$1.png" >/dev/null 2>&1 || true; }
+shot(){ timeout 60 adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; }
 dump(){ timeout 60 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$OUT/$1.xml" >/dev/null 2>&1 || true; }
 
 adb uninstall $PKG >/dev/null 2>&1
 OUT1=$(adb install -r "$APK" 2>&1) && log "installed" || { log "FAIL install: $OUT1"; exit 1; }
 
+# Cold start once through the launcher activity (Gecko/uBlock need a long first boot), like probe_full.sh.
+adb logcat -c
+adb shell am start -n $PKG/.MainActivity >/dev/null
+log "cold start wait ${W}s"
+sleep $W
+shot 00-launch; dump 00-launch
+if adb shell pidof $PKG | grep -q .; then log "PASS app alive after cold start"; else log "FAIL app not running after cold start"; fi
+
 page(){ # name url
-  adb shell am force-stop $PKG; adb logcat -c
   adb shell am start -a android.intent.action.VIEW -d "$2" -p $PKG >/dev/null 2>&1
-  sleep $W
-  # close any "open in app"/consent overlays via back, then settle
-  adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+  sleep $3
   shot "$1"; dump "$1"
   if adb shell pidof $PKG | grep -q .; then log "PASS $1 app alive"; else log "FAIL $1 app not running"; fi
+  F=$(grep -c "nexuslauncher" "$OUT/$1.xml" 2>/dev/null || echo 0)
+  if grep -q "nexuslauncher" "$OUT/$1.xml" 2>/dev/null && ! grep -q "$PKG" "$OUT/$1.xml" 2>/dev/null; then
+    log "FAIL $1 shows launcher, not the app"
+  fi
   if grep -q "Tubify settings\|Tubify Lite settings" "$OUT/$1.xml" 2>/dev/null; then log "PASS $1 gear in a11y tree"; else log "NOTE $1 gear not in a11y tree (visual check only)"; fi
 }
 
-page 01-home "https://m.youtube.com/"
-page 02-watch "https://m.youtube.com/watch?v=jNQXAC9IVRw"
-page 03-you "https://m.youtube.com/you"
-page 04-subs "https://m.youtube.com/feed/subscriptions"
-page 05-search "https://m.youtube.com/results?search_query=music"
+page 01-home "https://m.youtube.com/" 12
+page 02-watch "https://m.youtube.com/watch?v=jNQXAC9IVRw" 15
+page 03-you "https://m.youtube.com/you" 12
+page 04-subs "https://m.youtube.com/feed/subscriptions" 12
+page 05-search "https://m.youtube.com/results?search_query=music" 12
 
 log "== gear tap opens settings =="
-adb shell am force-stop $PKG
 adb shell am start -a android.intent.action.VIEW -d "https://m.youtube.com/" -p $PKG >/dev/null 2>&1
-sleep $W
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+sleep 10
 FOUND=0
 for i in 1 2 3; do
   dump gear
