@@ -14,6 +14,38 @@ run(){ n=$1; u=$2; w=$3; shift 3
   sleep $((w*M)); shot "$n"; dump "$n"; adb logcat -d > "$OUT/$n.log"
 }
 H=https://m.youtube.com/
+grabprof(){ # grabprof TAG : dump Gecko profile theme state via adb root
+  t=$1
+  adb root >/dev/null 2>&1; sleep 2
+  adb shell "ls /data/data/$PKG/files/ ; ls /data/data/$PKG/files/mozilla/ 2>/dev/null" > "$OUT/profdirs-$t.txt" 2>/dev/null || true
+  prof=$(adb shell "ls -d /data/data/$PKG/files/mozilla/*.default* 2>/dev/null" | tr -d '\r' | head -1)
+  echo "profile=$prof" >> "$OUT/profdirs-$t.txt"
+  if [ -n "$prof" ]; then
+    adb shell "cat '$prof/prefs.js'" > "$OUT/prefs-$t.js" 2>/dev/null || true
+    adb shell "ls '$prof/storage/default/' 2>/dev/null" > "$OUT/storage-$t.txt" 2>/dev/null || true
+    adb shell "ls -R '$prof/storage/default/'https+++m.youtube.com/ 2>/dev/null" > "$OUT/storage-tree-$t.txt" 2>/dev/null || true
+    for s in $(adb shell "ls '$prof/storage/default/https+++m.youtube.com/idb/' 2>/dev/null" | tr -d '\r' | grep -a sqlite | grep -av '\-'); do
+      adb shell "cat '$prof/storage/default/https+++m.youtube.com/idb/$s'" > "$OUT/idb-$t-$s" 2>/dev/null || true
+    done
+    for d in $(adb shell "ls -d '$prof/storage/default/'*youtube* 2>/dev/null" | tr -d '\r'); do
+      b=$(basename "$d" | tr -cd 'A-Za-z0-9+_-')
+      adb shell "cat '$d/ls/data.sqlite'" > "$OUT/ls-$t-$b.sqlite" 2>/dev/null || true
+      adb shell "cat '$prof/cookies.sqlite'" > "$OUT/cookies-$t.sqlite" 2>/dev/null || true
+    done
+  fi
+}
+if [ "$THEMEONLY" = 1 ]; then
+ run x1-light-first "$H" 25 --es tubify_theme light --ez tubify_probe true
+ run x2-dark "$H" 25 --es tubify_theme dark --ez tubify_probe true
+ grabprof after-x2
+ run x3-light-again "$H" 80 --es tubify_theme light --ez tubify_probe true
+ run x3c-light-clearweb "$H" 25 --es tubify_theme light --ez tubify_probe true --ez tubify_clearweb true
+ run x4-auto "$H" 25 --es tubify_theme auto --ez tubify_probe true
+ for f in x1-light-first x2-dark x3-light-again x3c-light-clearweb x4-auto; do
+   log "== $f: $(grep -a 'TubifyTheme\|probe ' "$OUT/$f.log" | tail -6 | tr '\n' '|')"
+ done
+ log done; exit 0
+fi
 W="https://m.youtube.com/watch?v=jNQXAC9IVRw"
 base="--ez tubify_shorts false --ez tubify_suggestions false --ez tubify_comments false --ez tubify_home false --ez tubify_adblock true --ez tubify_sponsors true --ez tubify_bgplay false --es tubify_theme light"
 run h0-home-default $H 25 $base

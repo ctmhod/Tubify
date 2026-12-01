@@ -105,14 +105,78 @@ try {
 browser.storage.local.get("settings").then((res) => {
   lastSettings = Object.assign({}, DEFAULTS, res.settings || {});
   apply(lastSettings);
+  maybeProbe(lastSettings);
+  maybeHealTheme(lastSettings);
 });
 
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.settings) {
     lastSettings = Object.assign({}, DEFAULTS, changes.settings.newValue || {});
     apply(lastSettings);
+    maybeProbe(lastSettings);
+    maybeHealTheme(lastSettings);
   }
 });
+
+// QA probe: when the app asks for it (probe flag in settings), report what
+// the page actually sees for the color scheme, so emulator runs can prove
+// theme behavior.
+let probeArmed = false;
+function maybeProbe(s) {
+  if (probeArmed || !s || !s.probe) return;
+  probeArmed = true;
+  const probe = () => {
+    let mq = "?", bg = "?", hd = "?", xfer = "?", cls = "?", hdr = "?", bar = "?", swc = "?", cssx = "?";
+    try { mq = String(matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) {}
+    try { bg = String(getComputedStyle(document.body).backgroundColor); } catch (e) {}
+    try { hd = String(document.documentElement.hasAttribute("dark")); } catch (e) {}
+    try { const n = performance.getEntriesByType("navigation")[0]; xfer = n ? (n.transferSize + "/" + n.encodedBodySize) : "?"; } catch (e) {}
+    try { cls = document.documentElement.className || "-"; } catch (e) {}
+    try { const el = document.querySelector(".mobile-topbar-header, ytm-mobile-topbar-renderer, header"); hdr = el ? String(getComputedStyle(el).backgroundColor) : "none"; } catch (e) {}
+    try { const el2 = document.querySelector("ytm-pivot-bar-renderer, nav, .pivot-bar"); bar = el2 ? String(getComputedStyle(el2).backgroundColor) : "none"; } catch (e) {}
+    try { swc = (navigator.serviceWorker && navigator.serviceWorker.controller) ? "y" : "n"; } catch (e) {}
+    try { cssx = performance.getEntriesByType("resource").filter((r) => /\.css/.test(r.name)).slice(0, 4).map((r) => r.transferSize).join(","); } catch (e) {}
+    try { browser.runtime.sendMessage({ type: "tubify-log", msg: "probe mqDark=" + mq + " htmlDark=" + hd + " bg=" + bg + " xfer=" + xfer + " cls=" + cls + " hdr=" + hdr + " bar=" + bar + " sw=" + swc + " css=" + cssx }); } catch (e) {}
+  };
+  setTimeout(probe, 8000);
+  setTimeout(probe, 20000);
+  setTimeout(probe, 35000);
+}
+
+// Theme self-heal: right after an app theme switch, YouTube's signed-out
+// theme state (server-side, tied to the visitor cookie) can lag and render
+// the previous theme even though the device scheme already flipped. Detect
+// the mismatch and reload once YouTube should have caught up; at most a few
+// tries per page session, only while the mismatch persists, and only on the
+// boot that follows the switch (the app passes themeChanged for that boot).
+let healArmed = false;
+function maybeHealTheme(s) {
+  if (healArmed || !s || !s.themeChanged) return;
+  healArmed = true;
+  setTimeout(() => {
+    try {
+      const mq = matchMedia("(prefers-color-scheme: dark)").matches;
+      const el = document.querySelector(".mobile-topbar-header, ytm-mobile-topbar-renderer, header");
+      if (!el) return;
+      const m = String(getComputedStyle(el).backgroundColor).match(/\d+/g);
+      if (!m) return;
+      const dark = (parseInt(m[0], 10) + parseInt(m[1], 10) + parseInt(m[2], 10)) < 300;
+      if (dark !== mq) {
+        const KEY = "tbThemeHeal";
+        let n = 0;
+        try { n = parseInt(sessionStorage.getItem(KEY) || "0", 10) || 0; } catch (e) {}
+        if (n < 4) {
+          try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
+          try { browser.runtime.sendMessage({ type: "tubify-log", msg: "theme-heal reload n=" + (n + 1) + " mqDark=" + mq }); } catch (e) {}
+          setTimeout(() => location.reload(), 18000);
+        }
+      } else {
+        try { sessionStorage.removeItem("tbThemeHeal"); } catch (e) {}
+        try { browser.runtime.sendMessage({ type: "tubify-log", msg: "theme-heal match mqDark=" + mq }); } catch (e) {}
+      }
+    } catch (e) {}
+  }, 9000);
+}
 
 // Forward this extension's JS errors (not page errors) to the app error log
 // via the background script.
