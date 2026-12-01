@@ -99,11 +99,28 @@ jobs:
           name: universal-rebuilt
           path: out
 
-      - name: Stage APK at a fixed path
+      - name: Stage APK and install script at fixed paths
         run: |
           set -e
           cp out/*-all-universal.apk /tmp/tubify-universal.apk
           ls -l /tmp/tubify-universal.apk
+          cat > /tmp/tubify-install-test.sh <<'EOS'
+          #!/bin/sh
+          set -e
+          API="$1"
+          APK=/tmp/tubify-universal.apk
+          echo "[$(date +%T)] installing $APK ($(stat -c%s "$APK") bytes) on API $API"
+          adb install --no-incremental "$APK"
+          echo "[$(date +%T)] INSTALLED OK"
+          adb shell monkey -p com.tubify.app -c android.intent.category.LAUNCHER 1
+          sleep 75
+          adb shell pidof com.tubify.app
+          echo "[$(date +%T)] process alive"
+          timeout 90 adb exec-out screencap -p > "/tmp/shot-api$API.png" || true
+          adb logcat -d > "/tmp/logcat-api$API.txt" || true
+          ! grep -q "FATAL EXCEPTION" "/tmp/logcat-api$API.txt"
+          echo "REBUILT UNIVERSAL INSTALL OK api$API"
+          EOS
 
       - name: Enable KVM
         run: |
@@ -120,20 +137,9 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -partition-size 4096
           disable-animations: true
-          script: |
-            set -e
-            APK=/tmp/tubify-universal.apk
-            echo "[$(date +%T)] installing $APK ($(stat -c%s "$APK") bytes) on API ${{ matrix.api }}"
-            adb install --no-incremental "$APK"
-            echo "[$(date +%T)] INSTALLED OK"
-            adb shell monkey -p com.tubify.app -c android.intent.category.LAUNCHER 1
-            sleep 75
-            adb shell pidof com.tubify.app
-            echo "[$(date +%T)] process alive"
-            timeout 90 adb exec-out screencap -p > "/tmp/shot-api${{ matrix.api }}.png" || true
-            adb logcat -d > "/tmp/logcat-api${{ matrix.api }}.txt" || true
-            ! grep -q "FATAL EXCEPTION" "/tmp/logcat-api${{ matrix.api }}.txt"
-            echo "REBUILT UNIVERSAL INSTALL OK api${{ matrix.api }}"
+          # android-emulator-runner runs each script line in its own sh -c,
+          # so shell variables never survive across lines: call a script file.
+          script: sh /tmp/tubify-install-test.sh ${{ matrix.api }}
 
       - name: Upload install evidence
         if: always()
