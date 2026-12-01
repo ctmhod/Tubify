@@ -333,13 +333,22 @@ public class MainActivity extends Activity {
         mView.coverUntilFirstPaint(Color.BLACK);
         String t = ytTarget(getIntent());
         final String target = t != null ? t : "https://m.youtube.com";
-        if (getIntent().getBooleanExtra("tubify_clearweb", false)) {
-            // QA hook: wipe youtube.com site data before the first load, to
-            // test whether stale site storage carries the theme across runs.
+        // YouTube keeps serving the previous run's themed assets from site
+        // storage/cache, so a cold start right after a theme switch renders
+        // with the old theme (QA: light after dark rendered dark until a late
+        // reload). Wipe YouTube's DOM storage and caches when the resolved
+        // theme changed since the last run; cookies/sign-in stay untouched.
+        boolean darkNow = isDark();
+        int prevDark = mPrefs.getInt("yt_dark_prev", -1);
+        boolean themeChanged = prevDark != -1 && (prevDark == 1) != darkNow;
+        mPrefs.edit().putInt("yt_dark_prev", darkNow ? 1 : 0).apply();
+        boolean clearWebQa = getIntent().getBooleanExtra("tubify_clearweb", false);
+        if (themeChanged || clearWebQa) {
+            int flags = clearWebQa ? StorageController.ClearFlags.SITE_DATA
+                    : StorageController.ClearFlags.DOM_STORAGES | StorageController.ClearFlags.ALL_CACHES;
             sRuntime.getStorageController()
-                    .clearDataFromBaseDomain("youtube.com",
-                            StorageController.ClearFlags.SITE_DATA)
-                    .accept(v -> { android.util.Log.i("TubifyClear", "cleared"); mSession.loadUri(target); },
+                    .clearDataFromBaseDomain("youtube.com", flags)
+                    .accept(v -> { android.util.Log.i("TubifyClear", "cleared flags=" + flags + " themeChanged=" + themeChanged); mSession.loadUri(target); },
                             e -> { android.util.Log.i("TubifyClear", "failed"); mSession.loadUri(target); });
         } else {
             mSession.loadUri(target);
