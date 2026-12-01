@@ -28,6 +28,7 @@ import org.mozilla.geckoview.GeckoRuntime;
 import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoSessionSettings;
+import org.mozilla.geckoview.StorageController;
 import org.mozilla.geckoview.GeckoView;
 import org.mozilla.geckoview.WebExtension;
 import org.mozilla.geckoview.WebRequestError;
@@ -48,6 +49,8 @@ public class MainActivity extends Activity {
     private final java.util.HashMap<String, Boolean> mPendingToggles = new java.util.HashMap<>();
     private final java.util.HashMap<String, Switch> mSettingSwitches = new java.util.HashMap<>();
     private String mPendingTheme = null;
+    private boolean mProbe = false;
+    private boolean mThemeChanged = false;
     private TextView mThemeSubtitle = null;
 
     private boolean isDark() {
@@ -69,6 +72,7 @@ public class MainActivity extends Activity {
                     : t.equals("light") ? GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
                     : GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM;
             sRuntime.getSettings().setPreferredColorScheme(v);
+            android.util.Log.i("TubifyTheme", "applyYtTheme theme=" + t + " scheme=" + v);
         } catch (Exception ignored) { }
     }
 
@@ -133,6 +137,7 @@ public class MainActivity extends Activity {
                 mPrefs.edit().putBoolean(k, getIntent().getBooleanExtra("tubify_" + k, false)).apply();
             }
         }
+        mProbe = getIntent().getBooleanExtra("tubify_probe", false);
         resolveTheme();
         applyImmersive();
 
@@ -164,8 +169,17 @@ public class MainActivity extends Activity {
         }
 
         if (sRuntime == null) {
+            // The color scheme must be part of the runtime's initial settings:
+            // setting it right after create() races Gecko startup, and a page
+            // loaded in that window keeps the previous theme (seen in QA as
+            // dark rendering after switching back to light).
+            String bt = mPrefs.getString("theme", "auto");
+            int scheme = bt.equals("dark") ? GeckoRuntimeSettings.COLOR_SCHEME_DARK
+                    : bt.equals("light") ? GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+                    : GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM;
             GeckoRuntimeSettings settings = new GeckoRuntimeSettings.Builder()
                     .javaScriptEnabled(true)
+                    .preferredColorScheme(scheme)
                     .build();
             sRuntime = GeckoRuntime.create(this, settings);
         }
@@ -319,7 +333,28 @@ public class MainActivity extends Activity {
         mView.setSession(mSession);
         mView.coverUntilFirstPaint(Color.BLACK);
         String t = ytTarget(getIntent());
-        mSession.loadUri(t != null ? t : "https://m.youtube.com");
+        final String target = t != null ? t : "https://m.youtube.com";
+        // YouTube's signed-out theme lives server-side against the visitor
+        // cookie and lags a device theme switch, so the first cold start after
+        // a switch can render the old theme (QA: light after dark rendered
+        // dark; clearing DOM storage/caches did not help, and clearing cookies
+        // would sign the user out). The tweaks extension self-heals with a
+        // delayed reload once YouTube catches up; here we only detect the
+        // switch and pass the flag to the extension via sendTweaksSettings().
+        boolean darkNow = isDark();
+        int prevDark = mPrefs.getInt("yt_dark_prev", -1);
+        mThemeChanged = prevDark != -1 && (prevDark == 1) != darkNow;
+        mPrefs.edit().putInt("yt_dark_prev", darkNow ? 1 : 0).apply();
+        if (getIntent().getBooleanExtra("tubify_clearweb", false)) {
+            // QA hook: wipe youtube.com site data before the first load.
+            sRuntime.getStorageController()
+                    .clearDataFromBaseDomain("youtube.com",
+                            StorageController.ClearFlags.SITE_DATA)
+                    .accept(v -> { android.util.Log.i("TubifyClear", "cleared"); mSession.loadUri(target); },
+                            e -> { android.util.Log.i("TubifyClear", "failed"); mSession.loadUri(target); });
+        } else {
+            mSession.loadUri(target);
+        }
     }
 
     /** Maps an incoming VIEW link (youtube.com, youtu.be) to a m.youtube.com URL, or null. */
@@ -820,7 +855,9 @@ content.addView(sectionLabel("PLAYBACK"));
                             if ("open-settings".equals(type)) {
                                 runOnUiThread(() -> showSettings());
                             } else if ("log".equals(type)) {
-                                ErrLog.log("ext", ((JSONObject) message).optString("msg"));
+                                String m = ((JSONObject) message).optString("msg");
+                                ErrLog.log("ext", m);
+                                android.util.Log.i("TubifyExt", m);
                             } else if ("path".equals(type)) {
                                 mPagePath = ((JSONObject) message).optString("path", "/");
                             } else if ("tweaks-ready".equals(type)) {
@@ -869,6 +906,8 @@ content.addView(sectionLabel("PLAYBACK"));
             msg.put("home", mPrefs.getBoolean("home", false));
             msg.put("sponsors", mPrefs.getBoolean("sponsors", true));
             msg.put("bgplay", mPrefs.getBoolean("bgplay", false));
+            msg.put("probe", mProbe);
+            msg.put("themeChanged", mThemeChanged);
             mTweaksPort.postMessage(msg);
         } catch (JSONException ignored) {
         }
