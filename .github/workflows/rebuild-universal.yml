@@ -116,7 +116,7 @@ jobs:
           disable-animations: true
           script: |
             set -e
-            APK=$(ls out/Tubify-v*-all-universal.apk | head -1)
+            APK=$(ls "$GITHUB_WORKSPACE"/out/Tubify-v*-all-universal.apk | head -1)
             echo "[$(date +%T)] installing $APK ($(stat -c%s "$APK") bytes) on API ${{ matrix.api }}"
             adb install --no-incremental "$APK"
             echo "[$(date +%T)] INSTALLED OK"
