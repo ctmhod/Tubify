@@ -38,7 +38,7 @@ if [ "$THEMEONLY" = 1 ]; then
  run x1-light-first "$H" 25 --es tubify_theme light --ez tubify_probe true
  run x2-dark "$H" 25 --es tubify_theme dark --ez tubify_probe true
  grabprof after-x2
- run x3-light-again "$H" 25 --es tubify_theme light --ez tubify_probe true
+ run x3-light-again "$H" 80 --es tubify_theme light --ez tubify_probe true
  run x3c-light-clearweb "$H" 25 --es tubify_theme light --ez tubify_probe true --ez tubify_clearweb true
  run x4-auto "$H" 25 --es tubify_theme auto --ez tubify_probe true
  for f in x1-light-first x2-dark x3-light-again x3c-light-clearweb x4-auto; do
