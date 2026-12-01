@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     private final java.util.HashMap<String, Switch> mSettingSwitches = new java.util.HashMap<>();
     private String mPendingTheme = null;
     private boolean mProbe = false;
+    private boolean mThemeChanged = false;
     private TextView mThemeSubtitle = null;
 
     private boolean isDark() {
@@ -333,24 +334,23 @@ public class MainActivity extends Activity {
         mView.coverUntilFirstPaint(Color.BLACK);
         String t = ytTarget(getIntent());
         final String target = t != null ? t : "https://m.youtube.com";
-        // YouTube keeps serving the previous run's themed assets from site
-        // storage/cache, so a cold start right after a theme switch renders
-        // with the old theme (QA: light after dark rendered dark until a late
-        // reload). Wipe YouTube's DOM storage and caches when the resolved
-        // theme changed since the last run; cookies/sign-in stay untouched.
+        // YouTube's signed-out theme lives server-side against the visitor
+        // cookie and lags a device theme switch, so the first cold start after
+        // a switch can render the old theme (QA: light after dark rendered
+        // dark; clearing DOM storage/caches did not help, and clearing cookies
+        // would sign the user out). The tweaks extension self-heals with a
+        // delayed reload once YouTube catches up; here we only detect the
+        // switch and pass the flag to the extension via sendTweaksSettings().
         boolean darkNow = isDark();
         int prevDark = mPrefs.getInt("yt_dark_prev", -1);
-        boolean themeChanged = prevDark != -1 && (prevDark == 1) != darkNow;
+        mThemeChanged = prevDark != -1 && (prevDark == 1) != darkNow;
         mPrefs.edit().putInt("yt_dark_prev", darkNow ? 1 : 0).apply();
-        boolean clearWebQa = getIntent().getBooleanExtra("tubify_clearweb", false);
-        if (themeChanged || clearWebQa) {
-            // Experiment: SITE_DATA minus COOKIES, to find the stale-theme
-            // carrier without signing the user out of YouTube.
-            long flags = clearWebQa ? StorageController.ClearFlags.SITE_DATA
-                    : StorageController.ClearFlags.SITE_DATA & ~StorageController.ClearFlags.COOKIES;
+        if (getIntent().getBooleanExtra("tubify_clearweb", false)) {
+            // QA hook: wipe youtube.com site data before the first load.
             sRuntime.getStorageController()
-                    .clearDataFromBaseDomain("youtube.com", flags)
-                    .accept(v -> { android.util.Log.i("TubifyClear", "cleared flags=" + flags + " themeChanged=" + themeChanged); mSession.loadUri(target); },
+                    .clearDataFromBaseDomain("youtube.com",
+                            StorageController.ClearFlags.SITE_DATA)
+                    .accept(v -> { android.util.Log.i("TubifyClear", "cleared"); mSession.loadUri(target); },
                             e -> { android.util.Log.i("TubifyClear", "failed"); mSession.loadUri(target); });
         } else {
             mSession.loadUri(target);
@@ -907,6 +907,7 @@ content.addView(sectionLabel("PLAYBACK"));
             msg.put("sponsors", mPrefs.getBoolean("sponsors", true));
             msg.put("bgplay", mPrefs.getBoolean("bgplay", false));
             msg.put("probe", mProbe);
+            msg.put("themeChanged", mThemeChanged);
             mTweaksPort.postMessage(msg);
         } catch (JSONException ignored) {
         }
