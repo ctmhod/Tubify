@@ -344,7 +344,7 @@ public class MainActivity extends Activity {
         mPrefs.edit().putInt("yt_dark_prev", darkNow ? 1 : 0).apply();
         boolean clearWebQa = getIntent().getBooleanExtra("tubify_clearweb", false);
         if (themeChanged || clearWebQa) {
-            int flags = clearWebQa ? StorageController.ClearFlags.SITE_DATA
+            long flags = clearWebQa ? StorageController.ClearFlags.SITE_DATA
                     : StorageController.ClearFlags.DOM_STORAGES | StorageController.ClearFlags.ALL_CACHES;
             sRuntime.getStorageController()
                     .clearDataFromBaseDomain("youtube.com", flags)
