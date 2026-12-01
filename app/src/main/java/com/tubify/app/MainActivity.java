@@ -344,8 +344,10 @@ public class MainActivity extends Activity {
         mPrefs.edit().putInt("yt_dark_prev", darkNow ? 1 : 0).apply();
         boolean clearWebQa = getIntent().getBooleanExtra("tubify_clearweb", false);
         if (themeChanged || clearWebQa) {
+            // Experiment: SITE_DATA minus COOKIES, to find the stale-theme
+            // carrier without signing the user out of YouTube.
             long flags = clearWebQa ? StorageController.ClearFlags.SITE_DATA
-                    : StorageController.ClearFlags.DOM_STORAGES | StorageController.ClearFlags.ALL_CACHES;
+                    : StorageController.ClearFlags.SITE_DATA & ~StorageController.ClearFlags.COOKIES;
             sRuntime.getStorageController()
                     .clearDataFromBaseDomain("youtube.com", flags)
                     .accept(v -> { android.util.Log.i("TubifyClear", "cleared flags=" + flags + " themeChanged=" + themeChanged); mSession.loadUri(target); },
