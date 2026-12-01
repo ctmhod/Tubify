@@ -28,6 +28,7 @@ import org.mozilla.geckoview.GeckoRuntime;
 import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoSessionSettings;
+import org.mozilla.geckoview.StorageController;
 import org.mozilla.geckoview.GeckoView;
 import org.mozilla.geckoview.WebExtension;
 import org.mozilla.geckoview.WebRequestError;
@@ -331,7 +332,18 @@ public class MainActivity extends Activity {
         mView.setSession(mSession);
         mView.coverUntilFirstPaint(Color.BLACK);
         String t = ytTarget(getIntent());
-        mSession.loadUri(t != null ? t : "https://m.youtube.com");
+        final String target = t != null ? t : "https://m.youtube.com";
+        if (getIntent().getBooleanExtra("tubify_clearweb", false)) {
+            // QA hook: wipe youtube.com site data before the first load, to
+            // test whether stale site storage carries the theme across runs.
+            sRuntime.getStorageController()
+                    .clearDataFromBaseDomain("youtube.com",
+                            StorageController.ClearFlags.SITE_DATA)
+                    .accept(v -> { android.util.Log.i("TubifyClear", "cleared"); mSession.loadUri(target); },
+                            e -> { android.util.Log.i("TubifyClear", "failed"); mSession.loadUri(target); });
+        } else {
+            mSession.loadUri(target);
+        }
     }
 
     /** Maps an incoming VIEW link (youtube.com, youtu.be) to a m.youtube.com URL, or null. */

@@ -124,7 +124,7 @@ function maybeProbe(s) {
   if (probeArmed || !s || !s.probe) return;
   probeArmed = true;
   const probe = () => {
-    let mq = "?", bg = "?", hd = "?", xfer = "?", cls = "?", hdr = "?", bar = "?";
+    let mq = "?", bg = "?", hd = "?", xfer = "?", cls = "?", hdr = "?", bar = "?", swc = "?", cssx = "?";
     try { mq = String(matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) {}
     try { bg = String(getComputedStyle(document.body).backgroundColor); } catch (e) {}
     try { hd = String(document.documentElement.hasAttribute("dark")); } catch (e) {}
@@ -132,7 +132,9 @@ function maybeProbe(s) {
     try { cls = document.documentElement.className || "-"; } catch (e) {}
     try { const el = document.querySelector(".mobile-topbar-header, ytm-mobile-topbar-renderer, header"); hdr = el ? String(getComputedStyle(el).backgroundColor) : "none"; } catch (e) {}
     try { const el2 = document.querySelector("ytm-pivot-bar-renderer, nav, .pivot-bar"); bar = el2 ? String(getComputedStyle(el2).backgroundColor) : "none"; } catch (e) {}
-    try { browser.runtime.sendMessage({ type: "tubify-log", msg: "probe mqDark=" + mq + " htmlDark=" + hd + " bg=" + bg + " xfer=" + xfer + " cls=" + cls + " hdr=" + hdr + " bar=" + bar }); } catch (e) {}
+    try { swc = (navigator.serviceWorker && navigator.serviceWorker.controller) ? "y" : "n"; } catch (e) {}
+    try { cssx = performance.getEntriesByType("resource").filter((r) => /\.css/.test(r.name)).slice(0, 4).map((r) => r.transferSize).join(","); } catch (e) {}
+    try { browser.runtime.sendMessage({ type: "tubify-log", msg: "probe mqDark=" + mq + " htmlDark=" + hd + " bg=" + bg + " xfer=" + xfer + " cls=" + cls + " hdr=" + hdr + " bar=" + bar + " sw=" + swc + " css=" + cssx }); } catch (e) {}
   };
   setTimeout(probe, 8000);
   setTimeout(probe, 20000);
