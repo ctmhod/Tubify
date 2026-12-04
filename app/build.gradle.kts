@@ -66,7 +66,7 @@ android {
 // GeckoView 161 is compiled against API 37 while AGP 8.13 supports 36;
 // the AAR metadata check is advisory, disable it for this project.
 afterEvaluate {
-    tasks.matching { it.name == "checkReleaseAarMetadata" }.configureEach {
+    tasks.matching { it.name.startsWith("check") && it.name.endsWith("AarMetadata") }.configureEach {
         enabled = false
     }
 }
