@@ -123,6 +123,12 @@ final class MediaNotif {
         return session;
     }
 
+    /** QA only: fires the same PendingIntent a notification button tap would. */
+    static void qaAction(Context c, String which) {
+        int code = which.equals("PREV") ? 21 : which.equals("NEXT") ? 23 : 22;
+        try { act(c, c.getPackageName() + ".MEDIA_" + which, code).send(); } catch (Exception e) { android.util.Log.i("QA_MEDIA", "send failed " + e); }
+    }
+
     private static PendingIntent act(Context c, String a, int code) {
         Intent i = new Intent(c, MediaActionReceiver.class).setAction(a).setPackage(c.getPackageName());
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

@@ -230,6 +230,11 @@ public class MainActivity extends Activity {
     private String ytTarget(android.content.Intent in) {
         // QA only: debug builds may open an arbitrary page; release builds ignore this.
         String qa = in == null ? null : in.getStringExtra("qa_url");
+        if (in != null && in.hasExtra("qa_action")
+                && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            MediaNotif.qaAction(this, in.getStringExtra("qa_action"));
+            return null;
+        }
         if (in != null && in.hasExtra("qa_media")
                 && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) qaMedia();
         if (qa != null && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) return qa;
