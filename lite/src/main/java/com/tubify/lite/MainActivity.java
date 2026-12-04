@@ -211,7 +211,9 @@ public class MainActivity extends Activity {
 
     /** Maps an incoming VIEW link (youtube.com, youtu.be) to a m.youtube.com URL, or null. */
     /** QA only (debug builds): fakes a playing video so the notification and buttons can be tested. */
+    private static volatile boolean qaLock;
     private void qaMedia() {
+        qaLock = true;
         MediaNotif.ctl = new MediaNotif.Ctl() {
             @Override public void play() { android.util.Log.i("QA_MEDIA", "play"); MediaNotif.playing = true; MediaNotif.sync(MainActivity.this); }
             @Override public void pause() { android.util.Log.i("QA_MEDIA", "pause"); MediaNotif.playing = false; MediaNotif.sync(MainActivity.this); }
@@ -276,6 +278,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void media(int act, int playing, String title, String artist, String img,
                           int next, int prev, long pos, long dur) {
+            if (qaLock) return;
             runOnUiThread(() -> {
                 MediaNotif.active = act == 1;
                 MediaNotif.playing = playing == 1;
