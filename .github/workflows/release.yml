@@ -211,7 +211,7 @@ jobs:
           cd out
           SIZES=""
           for f in *.apk; do SIZES="$SIZES $f: $(du -h "$f" | cut -f1)."; done
-          NOTES="Tubify v$VERSION: fixes a theme bug in Tubify Full. After switching from dark to light, the first app start could still show YouTube in dark, because YouTube itself remembered the old theme for a while. Tubify Full now notices the wrong theme and reloads the page once, so it turns light by itself within a few seconds. No sign-in or data is touched. Tubify Lite is unchanged. Nothing else changed. Tubify Full: start with the all-universal APK (works on every device), or pick a smaller per-architecture build: arm64-v8a, armeabi-v7a, x86, x86_64. Tubify Lite ships as ONE APK that works on every device, listed first. Requires Android 10+. Sizes:$SIZES"
+          NOTES="Tubify v$VERSION: adds a media notification player, like in Stationify. While a video plays, the notification shade and the lock screen show the title, channel, artwork and previous / play-pause / next buttons, and playback keeps going with the screen off. Tapping the buttons controls the video. Both Tubify Full and Tubify Lite have it. Tubify Full: start with the all-universal APK (works on every device), or pick a smaller per-architecture build: arm64-v8a, armeabi-v7a, x86, x86_64. Tubify Lite ships as ONE APK that works on every device, listed first. Requires Android 10+. Sizes:$SIZES"
           # Universal files are uploaded first (GitHub lists assets alphabetically: Tubify-Lite..., then Tubify-v...-all-universal, then the per-ABI builds).
           gh release create "v$VERSION" --title "Tubify v$VERSION" --notes "$NOTES" --latest \
             "Tubify-Lite-v$VERSION.apk" "Tubify-v$VERSION-all-universal.apk" \
