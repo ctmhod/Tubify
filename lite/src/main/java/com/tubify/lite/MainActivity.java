@@ -187,6 +187,12 @@ public class MainActivity extends Activity {
 
         applyYtTheme();
         mWeb.addJavascriptInterface(new TubifyJs(), "Tubify");
+        MediaNotif.ctl = new MediaNotif.Ctl() {
+            @Override public void play() { mWeb.evaluateJavascript("window.__tbCtl&&__tbCtl.play()", null); }
+            @Override public void pause() { mWeb.evaluateJavascript("window.__tbCtl&&__tbCtl.pause()", null); }
+            @Override public void next() { mWeb.evaluateJavascript("window.__tbCtl&&__tbCtl.next()", null); }
+            @Override public void prev() { mWeb.evaluateJavascript("window.__tbCtl&&__tbCtl.prev()", null); }
+        };
         mWeb.setWebViewClient(new Client());
         mChrome = new Chrome();
         mWeb.setWebChromeClient(mChrome);
@@ -238,6 +244,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openSettings() {
             runOnUiThread(() -> showSettings());
+        }
+
+        @JavascriptInterface
+        public void media(int act, int playing, String title, String artist, String img,
+                          int next, int prev, long pos, long dur) {
+            runOnUiThread(() -> {
+                MediaNotif.active = act == 1;
+                MediaNotif.playing = playing == 1;
+                MediaNotif.title = title == null ? "" : title;
+                MediaNotif.artist = artist == null ? "" : artist;
+                MediaNotif.hasNext = next == 1;
+                MediaNotif.hasPrev = prev == 1;
+                MediaNotif.position = pos;
+                MediaNotif.duration = dur;
+                MediaNotif.setArt(MainActivity.this, img);
+                MediaNotif.sync(MainActivity.this);
+            });
         }
     }
 
@@ -375,6 +398,7 @@ public class MainActivity extends Activity {
         public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
             injectAdCleaner();
             injectBgPlay();
+            injectMedia();
             super.onPageStarted(view, url, favicon);
         }
 
@@ -382,6 +406,7 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView view, String url) {
             injectAdCleaner();
             injectBgPlay();
+            injectMedia();
             injectTweaks();
             injectAdSkipper();
             injectSponsorBlock();
@@ -771,6 +796,44 @@ public class MainActivity extends Activity {
         protected void onWindowVisibilityChanged(int visibility) {
             super.onWindowVisibilityChanged(sBg ? View.VISIBLE : visibility);
         }
+    }
+
+    private static final String MEDIA_JS =
+            "(function(){" +
+            "if(window.__tbMedia)return;window.__tbMedia=1;" +
+            "var H={};" +
+            "try{var ms=navigator.mediaSession;var o=ms.setActionHandler.bind(ms);" +
+            "ms.setActionHandler=function(n,f){H[n]=f;return o(n,f);};}catch(e){}" +
+            "function V(){return document.querySelector('video');}" +
+            "window.__tbCtl={" +
+            "play:function(){var v=V();if(v)v.play();}," +
+            "pause:function(){var v=V();if(v)v.pause();}," +
+            "next:function(){try{if(H.nexttrack)H.nexttrack({action:'nexttrack'});}catch(e){}}," +
+            "prev:function(){try{if(H.previoustrack){H.previoustrack({action:'previoustrack'});return;}}catch(e){}var v=V();if(v)v.currentTime=0;}" +
+            "};" +
+            "var last='';" +
+            "function push(){" +
+            "var v=V(),m=null;try{m=navigator.mediaSession.metadata;}catch(e){}" +
+            "var watch=location.pathname.indexOf('/watch')===0;" +
+            "var playing=!!v&&!v.paused&&!v.ended;" +
+            "var act=!!v&&v.readyState>0&&(playing||watch);" +
+            "var t=(m&&m.title)||document.title.replace(/ - YouTube$/,'');" +
+            "var a=(m&&m.artist)||'';" +
+            "var img='';" +
+            "if(m&&m.artwork&&m.artwork.length)img=m.artwork[m.artwork.length-1].src;" +
+            "var pos=(v&&isFinite(v.currentTime))?Math.round(v.currentTime*1000):-1;" +
+            "var dur=(v&&isFinite(v.duration))?Math.round(v.duration*1000):-1;" +
+            "var k=[act,playing,t,a,img,!!H.nexttrack,!!H.previoustrack].join('|');" +
+            "if(k===last)return;last=k;" +
+            "Tubify.media(act?1:0,playing?1:0,t,a,img,H.nexttrack?1:0,H.previoustrack?1:0,pos,dur);" +
+            "}" +
+            "setInterval(push,1500);" +
+            "['play','pause','ended','loadedmetadata','emptied'].forEach(function(n){document.addEventListener(n,function(){setTimeout(push,50);},true);});" +
+            "})();";
+
+    /** Reports the page's video state to the media notification (see MediaNotif). */
+    private void injectMedia() {
+        mWeb.evaluateJavascript(MEDIA_JS, null);
     }
 
     private void injectBgPlay() {
@@ -1397,6 +1460,7 @@ content.addView(sectionLabel("PLAYBACK"));
     @Override
     protected void onPause() {
         super.onPause();
+        MediaNotif.bgMode = mPrefs != null && mPrefs.getBoolean("bgplay", false);
         if (mPrefs != null && mPrefs.getBoolean("bgplay", false) && !isFinishing()) {
             try {
                 startForegroundService(new Intent(this, PlaybackService.class));
@@ -1411,7 +1475,9 @@ content.addView(sectionLabel("PLAYBACK"));
     @Override
     protected void onResume() {
         super.onResume();
-        stopService(new Intent(this, PlaybackService.class));
+        MediaNotif.bgMode = false;
+        if (MediaNotif.active) MediaNotif.sync(this);
+        else stopService(new Intent(this, PlaybackService.class));
         // Returning from the unknown-apps permission screen: if an install was
         // waiting, UpdateManager launches the system installer directly, once.
         UpdateManager.get(this).onHostResume(this);
@@ -1428,6 +1494,11 @@ content.addView(sectionLabel("PLAYBACK"));
 
     @Override
     protected void onDestroy() {
+        MediaNotif.active = false;
+        MediaNotif.playing = false;
+        MediaNotif.bgMode = false;
+        MediaNotif.ctl = null;
+        MediaNotif.sync(this);
         if (mWeb != null) {
             ViewGroup parent = (ViewGroup) mWeb.getParent();
             if (parent != null) {
