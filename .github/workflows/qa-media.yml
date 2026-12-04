@@ -1,6 +1,8 @@
 name: Media notification QA
 on:
   workflow_dispatch:
+  push:
+    branches: [qa-media-0180]
 
 jobs:
   build:
