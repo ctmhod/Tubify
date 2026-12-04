@@ -114,8 +114,8 @@ final class MediaNotif {
             session = new MediaSession(c, "Tubify");
             session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
             session.setCallback(new MediaSession.Callback() {
-                @Override public void onPlay() { Ctl x = ctl; if (x != null) x.play(); }
-                @Override public void onPause() { Ctl x = ctl; if (x != null) x.pause(); }
+                @Override public void onPlay() { android.util.Log.i("QA_MEDIA", "cb play"); Ctl x = ctl; if (x != null) x.play(); }
+                @Override public void onPause() { android.util.Log.i("QA_MEDIA", "cb pause"); Ctl x = ctl; if (x != null) x.pause(); }
                 @Override public void onSkipToNext() { Ctl x = ctl; if (x != null) x.next(); }
                 @Override public void onSkipToPrevious() { Ctl x = ctl; if (x != null) x.prev(); }
             });

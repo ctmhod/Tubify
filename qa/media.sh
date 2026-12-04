@@ -9,7 +9,7 @@ adb uninstall $PKG >/dev/null 2>&1
 adb install -r --no-incremental "$APK" >/dev/null && log "installed $PKG api=$(adb shell getprop ro.build.version.sdk)"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb logcat -c
-adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW --ez qa_media true >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW --ez qa_media true --es qa_url "${QAURL:-}" >/dev/null 2>&1
 sleep 12; shot m1-watch
 # playback may need a tap on the player when autoplay is blocked
 W=$(adb shell wm size | tr -d '\r' | awk -F'[x ]' '{print $3}'); H=$(adb shell wm size | tr -d '\r' | awk -F'[x ]' '{print $4}')
@@ -32,11 +32,11 @@ for m in re.finditer(r'<node[^>]*?(?:content-desc|text)=\"([^\"]*)\"[^>]*?bounds
     if sys.argv[1].lower() in m.group(1).lower():
         print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
 " "$2"); if [ -n "$c" ]; then adb shell input tap $c; log "tapped $2 at $c"; else log "NOT FOUND $2"; fi; }
-adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 4
+adb shell cmd media_session dispatch pause; sleep 4
 adb shell cmd statusbar collapse >/dev/null 2>&1
 adb shell dumpsys media_session > "$OUT/session2.txt" 2>&1
 chk "M3 media button pause pauses the video" sh -c "grep -A30 '$PKG' $OUT/session2.txt | grep -Eq 'state=(PAUSED\\()?2'"
-adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 4
+adb shell cmd media_session dispatch play; sleep 4
 adb shell cmd statusbar collapse >/dev/null 2>&1
 adb shell dumpsys media_session > "$OUT/session3.txt" 2>&1
 chk "M4 media button play resumes" sh -c "grep -A30 '$PKG' $OUT/session3.txt | grep -Eq 'state=(PLAYING\\()?3'"
