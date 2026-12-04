@@ -9,13 +9,14 @@ adb uninstall $PKG >/dev/null 2>&1
 adb install -r --no-incremental "$APK" >/dev/null && log "installed $PKG api=$(adb shell getprop ro.build.version.sdk)"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb logcat -c
-adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW --es qa_url "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4" >/dev/null 2>&1
-sleep 45; shot m1-watch
+adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW --es qa_url "$QAURL" >/dev/null 2>&1
+sleep 20; shot m1-load
+adb shell input tap 160 100; sleep 15; shot m1-watch
 # playback may need a tap on the player when autoplay is blocked
 W=$(adb shell wm size | tr -d '\r' | awk -F'[x ]' '{print $3}'); H=$(adb shell wm size | tr -d '\r' | awk -F'[x ]' '{print $4}')
 adb shell dumpsys notification --noredact > "$OUT/notif1.txt" 2>&1
 if ! grep -q 'MediaStyle' "$OUT/notif1.txt"; then
-  adb shell input tap $((W/2)) $((H/2)); sleep 20; shot m1b-after-tap
+  adb shell input tap 160 100; sleep 15; shot m1b-after-tap
   adb shell dumpsys notification --noredact > "$OUT/notif1.txt" 2>&1
 fi
 adb shell dumpsys media_session > "$OUT/session1.txt" 2>&1

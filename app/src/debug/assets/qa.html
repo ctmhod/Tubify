@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA Test Video</title></head>
+<body style="margin:0;background:#000"><video id="v" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" loop playsinline style="width:100%"></video>
+<script>
+navigator.mediaSession.metadata = new MediaMetadata({title:'QA Test Video', artist:'QA Channel'});
+setTimeout(function(){
+  navigator.mediaSession.setActionHandler('nexttrack', function(){ document.title='NEXT'; });
+  navigator.mediaSession.setActionHandler('previoustrack', function(){ document.title='PREV'; });
+}, 3000);
+document.body.addEventListener('click', function(){ var v=document.getElementById('v'); if (v.paused) v.play(); else v.pause(); });
+</script></body></html>

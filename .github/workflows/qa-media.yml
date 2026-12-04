@@ -38,8 +38,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { variant: lite, pkg: com.tubify.lite, gpu: swiftshader_indirect, mem: 3072 }
-          - { variant: full, pkg: com.tubify.app, gpu: swangle_indirect, mem: 4096 }
+          - { variant: lite, pkg: com.tubify.lite, qa: 'file:///android_asset/qa.html', gpu: swiftshader_indirect, mem: 3072 }
+          - { variant: full, pkg: com.tubify.app, qa: 'resource://android/assets/qa.html', gpu: swangle_indirect, mem: 4096 }
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
@@ -53,8 +53,8 @@ jobs:
           path: apks
       - name: Pick APK
         run: |
-          if [ "${{ matrix.variant }}" = full ]; then cp "$(find apks -name '*x86_64*debug.apk' | head -1)" app.apk; else cp "$(find apks -path '*lite*' -name '*.apk' | head -1)" app.apk; fi
-          ls -l app.apk
+          if [ "${{ matrix.variant }}" = full ]; then cp "$(find apks -name '*.apk' -path '*app*' ! -path '*lite*' -name '*x86_64*' | head -1)" app.apk; else cp "$(find apks -path '*lite*' -name '*.apk' | head -1)" app.apk; fi
+          find apks -name '*.apk'; ls -l app.apk
       - name: Media QA
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -63,7 +63,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -memory ${{ matrix.mem }}
           disable-animations: true
-          script: PKG=${{ matrix.pkg }} bash qa/media.sh app.apk media-out
+          script: QAURL=${{ matrix.qa }} PKG=${{ matrix.pkg }} bash qa/media.sh app.apk media-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
