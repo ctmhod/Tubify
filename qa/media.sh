@@ -32,11 +32,11 @@ for m in re.finditer(r'<node[^>]*?(?:content-desc|text)=\"([^\"]*)\"[^>]*?bounds
     if sys.argv[1].lower() in m.group(1).lower():
         print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
 " "$2"); if [ -n "$c" ]; then adb shell input tap $c; log "tapped $2 at $c"; else log "NOT FOUND $2"; fi; }
-adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2; tapdesc pause Pause; sleep 4
+adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 4
 adb shell cmd statusbar collapse >/dev/null 2>&1
 adb shell dumpsys media_session > "$OUT/session2.txt" 2>&1
 chk "M3 media button pause pauses the video" sh -c "grep -A30 '$PKG' $OUT/session2.txt | grep -Eq 'state=(PAUSED\\()?2'"
-adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2; tapdesc play Play; sleep 4
+adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 4
 adb shell cmd statusbar collapse >/dev/null 2>&1
 adb shell dumpsys media_session > "$OUT/session3.txt" 2>&1
 chk "M4 media button play resumes" sh -c "grep -A30 '$PKG' $OUT/session3.txt | grep -Eq 'state=(PLAYING\\()?3'"
