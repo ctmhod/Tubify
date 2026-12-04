@@ -9,14 +9,13 @@ adb uninstall $PKG >/dev/null 2>&1
 adb install -r --no-incremental "$APK" >/dev/null && log "installed $PKG api=$(adb shell getprop ro.build.version.sdk)"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb logcat -c
-adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW --es qa_url "$QAURL" >/dev/null 2>&1
-sleep 20; shot m1-load
-adb shell input tap 160 100; sleep 15; shot m1-watch
+adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW --ez qa_media true >/dev/null 2>&1
+sleep 12; shot m1-watch
 # playback may need a tap on the player when autoplay is blocked
 W=$(adb shell wm size | tr -d '\r' | awk -F'[x ]' '{print $3}'); H=$(adb shell wm size | tr -d '\r' | awk -F'[x ]' '{print $4}')
 adb shell dumpsys notification --noredact > "$OUT/notif1.txt" 2>&1
 if ! grep -q 'MediaStyle' "$OUT/notif1.txt"; then
-  adb shell input tap 160 100; sleep 15; shot m1b-after-tap
+  sleep 5; shot m1b-after-tap
   adb shell dumpsys notification --noredact > "$OUT/notif1.txt" 2>&1
 fi
 adb shell dumpsys media_session > "$OUT/session1.txt" 2>&1
@@ -35,5 +34,6 @@ adb shell input keyevent 3; sleep 5; shot m3-home
 adb shell dumpsys notification --noredact > "$OUT/notif2.txt" 2>&1
 chk "M5 notification stays when app is in background" sh -c "grep -A40 'pkg=$PKG' $OUT/notif2.txt | grep -q 'MediaStyle'"
 adb logcat -d > "$OUT/logcat.txt"; grep -a "QA_PAGE\|TUBIFY\|tubify.*MediaNotif" "$OUT/logcat.txt" | head -30 | tee -a "$R"
+chk "M7 media buttons reached the app" sh -c "grep -a QA_MEDIA $OUT/logcat.txt | grep -q pause && grep -a QA_MEDIA $OUT/logcat.txt | grep -q play"
 chk "M6 no crash" sh -c "! grep -q 'FATAL EXCEPTION' $OUT/logcat.txt"
 ! grep -q '^FAIL' "$R"

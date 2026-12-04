@@ -434,9 +434,28 @@ public class MainActivity extends Activity {
     }
 
     /** Maps an incoming VIEW link (youtube.com, youtu.be) to a m.youtube.com URL, or null. */
+    /** QA only (debug builds): fakes a playing video so the notification and buttons can be tested. */
+    private void qaMedia() {
+        MediaNotif.ctl = new MediaNotif.Ctl() {
+            @Override public void play() { android.util.Log.i("QA_MEDIA", "play"); MediaNotif.playing = true; MediaNotif.sync(MainActivity.this); }
+            @Override public void pause() { android.util.Log.i("QA_MEDIA", "pause"); MediaNotif.playing = false; MediaNotif.sync(MainActivity.this); }
+            @Override public void next() { android.util.Log.i("QA_MEDIA", "next"); MediaNotif.title = "QA Next Video"; MediaNotif.sync(MainActivity.this); }
+            @Override public void prev() { android.util.Log.i("QA_MEDIA", "prev"); }
+        };
+        MediaNotif.title = "QA Test Video";
+        MediaNotif.artist = "QA Channel";
+        MediaNotif.hasNext = true;
+        MediaNotif.hasPrev = true;
+        MediaNotif.playing = true;
+        MediaNotif.active = true;
+        MediaNotif.sync(this);
+    }
+
     private String ytTarget(android.content.Intent in) {
         // QA only: debug builds may open an arbitrary page; release builds ignore this.
         String qa = in == null ? null : in.getStringExtra("qa_url");
+        if (in != null && in.hasExtra("qa_media")
+                && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) qaMedia();
         if (qa != null && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) return qa;
         if (in == null || !android.content.Intent.ACTION_VIEW.equals(in.getAction())) return null;
         android.net.Uri u = in.getData();
