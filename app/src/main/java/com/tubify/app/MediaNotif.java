@@ -85,15 +85,22 @@ final class MediaNotif {
                     nm.notify(NID, build(app));
                 } catch (Exception ignored) {
                 }
-            } else {
+            } else if (!PlaybackService.starting) {
+                PlaybackService.starting = true;
                 try {
                     app.startForegroundService(new Intent(app, PlaybackService.class));
                 } catch (Exception e) {
+                    PlaybackService.starting = false;
                     ErrLog.log("media", "service start failed: " + e);
                 }
             }
         } else {
             if (session != null) session.setActive(false);
+            if (PlaybackService.starting) {
+                // A start is in flight: the service must call startForeground first (Android
+                // crashes the app otherwise). It stops itself afterwards when nothing plays.
+                return;
+            }
             if (bgMode) {
                 if (PlaybackService.running) nm.notify(NID, build(app));
             } else {

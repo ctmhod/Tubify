@@ -18,6 +18,8 @@ import android.os.PowerManager;
 public class PlaybackService extends Service {
     private static final String CHANNEL = "playback";
     static volatile boolean running;
+    /** True from startForegroundService() until onStartCommand has called startForeground(). */
+    static volatile boolean starting;
     private PowerManager.WakeLock wakeLock;
 
     @Override
@@ -35,6 +37,12 @@ public class PlaybackService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         Notification n = MediaNotif.build(this);
         startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        starting = false;
+        if (!MediaNotif.active && !MediaNotif.bgMode) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (wakeLock == null) {
             PowerManager pm = getSystemService(PowerManager.class);
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tubify:playback");
