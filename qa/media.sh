@@ -34,6 +34,6 @@ chk "M4 media button play resumes" sh -c "grep -A30 '$PKG' $OUT/session3.txt | g
 adb shell input keyevent 3; sleep 5; shot m3-home
 adb shell dumpsys notification --noredact > "$OUT/notif2.txt" 2>&1
 chk "M5 notification stays when app is in background" sh -c "grep -A40 'pkg=$PKG' $OUT/notif2.txt | grep -q 'MediaStyle'"
-adb logcat -d > "$OUT/logcat.txt"
+adb logcat -d > "$OUT/logcat.txt"; grep -a "QA_PAGE\|TUBIFY\|tubify.*MediaNotif" "$OUT/logcat.txt" | head -30 | tee -a "$R"
 chk "M6 no crash" sh -c "! grep -q 'FATAL EXCEPTION' $OUT/logcat.txt"
 ! grep -q '^FAIL' "$R"

@@ -6,5 +6,7 @@ setTimeout(function(){
   navigator.mediaSession.setActionHandler('nexttrack', function(){ document.title='NEXT'; });
   navigator.mediaSession.setActionHandler('previoustrack', function(){ document.title='PREV'; });
 }, 3000);
-document.body.addEventListener('click', function(){ var v=document.getElementById('v'); if (v.paused) v.play(); else v.pause(); });
+document.body.addEventListener('click', function(){ var v=document.getElementById('v'); if (v.paused) v.play(); });
+['play','pause','error','playing','loadedmetadata'].forEach(function(n){document.getElementById('v').addEventListener(n,function(e){console.log('QA_PAGE '+n+' '+(e.target.error?e.target.error.code:''));});});
+console.log('QA_PAGE loaded');
 </script></body></html>
