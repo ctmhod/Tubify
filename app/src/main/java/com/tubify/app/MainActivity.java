@@ -111,6 +111,7 @@ public class MainActivity extends Activity {
 
     private GeckoView mView;
     private GeckoSession mSession;
+    private org.mozilla.geckoview.MediaSession mMedia;
     private View mProgress;
     private SharedPreferences mPrefs;
     private WebExtensionController mExtController;
@@ -219,6 +220,81 @@ public class MainActivity extends Activity {
         ss.setUserAgentMode(GeckoSessionSettings.USER_AGENT_MODE_MOBILE);
         ss.setViewportMode(GeckoSessionSettings.VIEWPORT_MODE_MOBILE);
         ss.setSuspendMediaWhenInactive(false);
+
+        // Media notification player: Gecko reports the page's media session
+        // (title, artwork, play state, next/previous support); MediaNotif shows it.
+        MediaNotif.ctl = new MediaNotif.Ctl() {
+            @Override public void play() { if (mMedia != null) mMedia.play(); }
+            @Override public void pause() { if (mMedia != null) mMedia.pause(); }
+            @Override public void next() { if (mMedia != null) mMedia.nextTrack(); }
+            @Override public void prev() { if (mMedia != null) mMedia.previousTrack(); }
+        };
+        mSession.setMediaSessionDelegate(new org.mozilla.geckoview.MediaSession.Delegate() {
+            @Override
+            public void onActivated(GeckoSession session, org.mozilla.geckoview.MediaSession ms) {
+                mMedia = ms;
+                MediaNotif.active = true;
+                MediaNotif.sync(MainActivity.this);
+            }
+
+            @Override
+            public void onDeactivated(GeckoSession session, org.mozilla.geckoview.MediaSession ms) {
+                if (mMedia == ms) mMedia = null;
+                MediaNotif.active = false;
+                MediaNotif.playing = false;
+                MediaNotif.sync(MainActivity.this);
+            }
+
+            @Override
+            public void onMetadata(GeckoSession session, org.mozilla.geckoview.MediaSession ms,
+                                   org.mozilla.geckoview.MediaSession.Metadata meta) {
+                MediaNotif.title = meta.title == null ? "" : meta.title;
+                MediaNotif.artist = meta.artist == null ? "" : meta.artist;
+                MediaNotif.sync(MainActivity.this);
+                if (meta.artwork != null) {
+                    final org.mozilla.geckoview.Image img = meta.artwork;
+                    img.getBitmap(512).accept(bmp -> {
+                        MediaNotif.art = bmp;
+                        MediaNotif.sync(MainActivity.this);
+                    }, err -> { });
+                } else {
+                    MediaNotif.art = null;
+                }
+            }
+
+            @Override
+            public void onFeatures(GeckoSession session, org.mozilla.geckoview.MediaSession ms, long features) {
+                MediaNotif.hasNext = (features & org.mozilla.geckoview.MediaSession.Feature.NEXT_TRACK) != 0;
+                MediaNotif.hasPrev = (features & org.mozilla.geckoview.MediaSession.Feature.PREVIOUS_TRACK) != 0;
+                MediaNotif.sync(MainActivity.this);
+            }
+
+            @Override
+            public void onPlay(GeckoSession session, org.mozilla.geckoview.MediaSession ms) {
+                MediaNotif.playing = true;
+                MediaNotif.sync(MainActivity.this);
+            }
+
+            @Override
+            public void onPause(GeckoSession session, org.mozilla.geckoview.MediaSession ms) {
+                MediaNotif.playing = false;
+                MediaNotif.sync(MainActivity.this);
+            }
+
+            @Override
+            public void onStop(GeckoSession session, org.mozilla.geckoview.MediaSession ms) {
+                MediaNotif.active = false;
+                MediaNotif.playing = false;
+                MediaNotif.sync(MainActivity.this);
+            }
+
+            @Override
+            public void onPositionState(GeckoSession session, org.mozilla.geckoview.MediaSession ms,
+                                        org.mozilla.geckoview.MediaSession.PositionState state) {
+                MediaNotif.position = (long) (state.position * 1000);
+                MediaNotif.duration = (long) (state.duration * 1000);
+            }
+        });
 
         mSession.setContentDelegate(new GeckoSession.ContentDelegate() {
             @Override
@@ -1136,6 +1212,7 @@ content.addView(sectionLabel("PLAYBACK"));
     @Override
     protected void onPause() {
         super.onPause();
+        MediaNotif.bgMode = mPrefs != null && mPrefs.getBoolean("bgplay", false);
         if (mPrefs != null && mPrefs.getBoolean("bgplay", false) && !isFinishing()) {
             try {
                 startForegroundService(new Intent(this, PlaybackService.class));
@@ -1149,7 +1226,11 @@ content.addView(sectionLabel("PLAYBACK"));
     @Override
     protected void onResume() {
         super.onResume();
-        stopService(new Intent(this, PlaybackService.class));
+        MediaNotif.bgMode = false;
+        // The media notification keeps its service while a video is playing;
+        // otherwise this is the old Background-playback service, not needed in the foreground.
+        if (MediaNotif.active) MediaNotif.sync(this);
+        else stopService(new Intent(this, PlaybackService.class));
         // Returning from the unknown-apps permission screen: if an install was
         // waiting, UpdateManager launches the system installer directly, once.
         UpdateManager.get(this).onHostResume(this);
@@ -1157,6 +1238,12 @@ content.addView(sectionLabel("PLAYBACK"));
 
     @Override
     protected void onDestroy() {
+        MediaNotif.active = false;
+        MediaNotif.playing = false;
+        MediaNotif.bgMode = false;
+        MediaNotif.ctl = null;
+        mMedia = null;
+        MediaNotif.sync(this);
         if (mSession != null) {
             mSession.close();
         }

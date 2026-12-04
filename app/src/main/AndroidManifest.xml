@@ -37,6 +37,7 @@
                 <data android:host="youtu.be" />
             </intent-filter>
         </activity>
+        <receiver android:name=".MediaActionReceiver" android:exported="false" />
         <service
             android:name=".PlaybackService"
             android:exported="false"

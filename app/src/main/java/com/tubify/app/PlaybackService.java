@@ -17,7 +17,14 @@ import android.os.PowerManager;
  */
 public class PlaybackService extends Service {
     private static final String CHANNEL = "playback";
+    static volatile boolean running;
     private PowerManager.WakeLock wakeLock;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        running = true;
+    }
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -26,19 +33,7 @@ public class PlaybackService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Background playback",
-                NotificationManager.IMPORTANCE_LOW));
-        Intent open = new Intent(this, MainActivity.class)
-                .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle("Tubify")
-                .setContentText("Playing in the background. Tap to open.")
-                .setContentIntent(pi)
-                .setOngoing(true)
-                .build();
+        Notification n = MediaNotif.build(this);
         startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         if (wakeLock == null) {
             PowerManager pm = getSystemService(PowerManager.class);
@@ -55,6 +50,7 @@ public class PlaybackService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         wakeLock = null;
         super.onDestroy();
