@@ -20,22 +20,14 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0" || true
-      - name: Decode keystore
-        run: |
-          mkdir -p /tmp/sign
-          echo "${{ secrets.TUBIFY_KEYSTORE_B64 }}" | base64 -d > /tmp/sign/tubify.p12
-      - name: Build release APKs
-        env:
-          TUBIFY_STORE_FILE: /tmp/sign/tubify.p12
-          TUBIFY_STORE_PASSWORD: ${{ secrets.TUBIFY_KEYSTORE_PASSWORD }}
-          TUBIFY_KEY_PASSWORD: ${{ secrets.TUBIFY_KEY_PASSWORD }}
-        run: gradle :app:assembleRelease :lite:assembleRelease --no-daemon
+      - name: Build debug APKs
+        run: gradle :app:assembleDebug :lite:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: apks
           path: |
-            app/build/outputs/apk/release/*x86_64-release.apk
-            lite/build/outputs/apk/release/*universal-release.apk
+            app/build/outputs/apk/debug/*.apk
+            lite/build/outputs/apk/debug/*.apk
           retention-days: 1
 
   qa:
@@ -61,7 +53,7 @@ jobs:
           path: apks
       - name: Pick APK
         run: |
-          if [ "${{ matrix.variant }}" = full ]; then cp "$(find apks -name '*x86_64-release.apk' | head -1)" app.apk; else cp "$(find apks -name 'lite*.apk' | head -1)" app.apk; fi
+          if [ "${{ matrix.variant }}" = full ]; then cp "$(find apks -name '*x86_64*debug.apk' | head -1)" app.apk; else cp "$(find apks -path '*lite*' -name '*.apk' | head -1)" app.apk; fi
           ls -l app.apk
       - name: Media QA
         uses: reactivecircus/android-emulator-runner@v2

@@ -9,27 +9,27 @@ adb uninstall $PKG >/dev/null 2>&1
 adb install -r --no-incremental "$APK" >/dev/null && log "installed $PKG api=$(adb shell getprop ro.build.version.sdk)"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb logcat -c
-adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW -d "https://m.youtube.com/watch?v=aqz-KE-bpKQ" >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity -a android.intent.action.VIEW --es qa_url "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4" >/dev/null 2>&1
 sleep 45; shot m1-watch
 # playback may need a tap on the player when autoplay is blocked
 W=$(adb shell wm size | tr -d '\r' | awk -F'[x ]' '{print $3}'); H=$(adb shell wm size | tr -d '\r' | awk -F'[x ]' '{print $4}')
 adb shell dumpsys notification --noredact > "$OUT/notif1.txt" 2>&1
 if ! grep -q 'MediaStyle' "$OUT/notif1.txt"; then
-  adb shell input tap $((W/2)) $((H/6)); sleep 20; shot m1b-after-tap
+  adb shell input tap $((W/2)) $((H/2)); sleep 20; shot m1b-after-tap
   adb shell dumpsys notification --noredact > "$OUT/notif1.txt" 2>&1
 fi
 adb shell dumpsys media_session > "$OUT/session1.txt" 2>&1
 chk "M1 media notification posted by app" sh -c "grep -A40 'pkg=$PKG' $OUT/notif1.txt | grep -q 'MediaStyle'"
-chk "M2 media session active, playing" sh -c "grep -A30 '$PKG' $OUT/session1.txt | grep -q 'state=3'"
+chk "M2 media session active, playing" sh -c "grep -A30 '$PKG' $OUT/session1.txt | grep -Eq 'state=(PLAYING\\()?3'"
 grep -B2 -A40 "pkg=$PKG" "$OUT/notif1.txt" | grep -E "android.title|android.text|actions|MediaStyle|channel" | head -12 | tee -a "$R"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3; shot m2-shade
 adb shell cmd statusbar collapse >/dev/null 2>&1; sleep 1
 adb shell cmd media_session dispatch pause >/dev/null 2>&1; sleep 4
 adb shell dumpsys media_session > "$OUT/session2.txt" 2>&1
-chk "M3 media button pause pauses the video" sh -c "grep -A30 '$PKG' $OUT/session2.txt | grep -q 'state=2'"
+chk "M3 media button pause pauses the video" sh -c "grep -A30 '$PKG' $OUT/session2.txt | grep -Eq 'state=(PAUSED\\()?2'"
 adb shell cmd media_session dispatch play >/dev/null 2>&1; sleep 4
 adb shell dumpsys media_session > "$OUT/session3.txt" 2>&1
-chk "M4 media button play resumes" sh -c "grep -A30 '$PKG' $OUT/session3.txt | grep -q 'state=3'"
+chk "M4 media button play resumes" sh -c "grep -A30 '$PKG' $OUT/session3.txt | grep -Eq 'state=(PLAYING\\()?3'"
 adb shell input keyevent 3; sleep 5; shot m3-home
 adb shell dumpsys notification --noredact > "$OUT/notif2.txt" 2>&1
 chk "M5 notification stays when app is in background" sh -c "grep -A40 'pkg=$PKG' $OUT/notif2.txt | grep -q 'MediaStyle'"

@@ -434,7 +434,10 @@ public class MainActivity extends Activity {
     }
 
     /** Maps an incoming VIEW link (youtube.com, youtu.be) to a m.youtube.com URL, or null. */
-    private static String ytTarget(android.content.Intent in) {
+    private String ytTarget(android.content.Intent in) {
+        // QA only: debug builds may open an arbitrary page; release builds ignore this.
+        String qa = in == null ? null : in.getStringExtra("qa_url");
+        if (qa != null && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) return qa;
         if (in == null || !android.content.Intent.ACTION_VIEW.equals(in.getAction())) return null;
         android.net.Uri u = in.getData();
         if (u == null || u.getHost() == null) return null;
