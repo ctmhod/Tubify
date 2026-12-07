@@ -24,7 +24,7 @@ import java.util.ArrayList;
  * The media player notification: title, channel, artwork and previous /
  * play-pause / next, driven by a MediaSession, shown in the shade and on the
  * lock screen while a video plays. The engine side (GeckoView media session
- * delegate in Full, an injected page script in Lite) only fills in the state
+ * an injected page script) only fills in the state
  * here and supplies the Ctl that carries the button taps back to the page.
  */
 final class MediaNotif {
@@ -148,7 +148,7 @@ final class MediaNotif {
         if (!active) {
             return new Notification.Builder(c, CHANNEL)
                     .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                    .setContentTitle("Tubify Lite")
+                    .setContentTitle("Tubify")
                     .setContentText("Playing in the background. Tap to open.")
                     .setContentIntent(pi)
                     .setOngoing(true)
@@ -173,7 +173,7 @@ final class MediaNotif {
 
         Notification.Builder b = new Notification.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(title.isEmpty() ? "Tubify Lite" : title)
+                .setContentTitle(title.isEmpty() ? "Tubify" : title)
                 .setContentText(artist)
                 .setContentIntent(pi)
                 .setOngoing(playing)

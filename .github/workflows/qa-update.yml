@@ -31,13 +31,12 @@ jobs:
           TUBIFY_STORE_FILE: /tmp/sign/tubify.p12
           TUBIFY_STORE_PASSWORD: ${{ secrets.TUBIFY_KEYSTORE_PASSWORD }}
           TUBIFY_KEY_PASSWORD: ${{ secrets.TUBIFY_KEY_PASSWORD }}
-        run: gradle :app:assembleRelease :lite:assembleRelease --no-daemon
+        run: gradle :lite:assembleRelease --no-daemon
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: apks
           path: |
-            app/build/outputs/apk/release/*x86_64-release.apk
             lite/build/outputs/apk/release/*universal-release.apk
           retention-days: 1
 
@@ -49,10 +48,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: fixed-full, pkg: com.tubify.app, src: new, wait: 45, gpu: swangle_indirect, mem: 4096, expect: latest }
           - { name: fixed-lite, pkg: com.tubify.lite, src: new, wait: 20, gpu: swiftshader_indirect, mem: 3072, expect: latest }
           - { name: repro-lite-v0.1.70, pkg: com.tubify.lite, src: rel, asset: 'Tubify-Lite-*.apk', wait: 20, gpu: swiftshader_indirect, mem: 3072, expect: update }
-          - { name: repro-full-v0.1.70, pkg: com.tubify.app, src: rel, asset: '*-x86_64.apk', wait: 45, gpu: swangle_indirect, mem: 4096, expect: latest }
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
@@ -74,8 +71,6 @@ jobs:
           if [ "${{ matrix.src }}" = rel ]; then
             mkdir -p rel && gh release download v0.1.70 -p '${{ matrix.asset }}' -D rel
             F=$(ls rel/*.apk | head -1)
-          elif [ "${{ matrix.pkg }}" = com.tubify.app ]; then
-            F=$(find apks/app -name '*x86_64-release.apk' | head -1)
           else
             F=$(find apks/lite -name '*universal-release.apk' | head -1)
           fi

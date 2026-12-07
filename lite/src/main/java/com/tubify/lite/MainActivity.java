@@ -962,7 +962,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         
         TextView title = new TextView(this);
-        title.setText("Tubify Lite settings");
+        title.setText("Tubify settings");
         title.setTextColor(COL_TEXT);
         title.setTextSize(21);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -1016,7 +1016,7 @@ content.addView(sectionLabel("PLAYBACK"));
         content.addView(linkRow(dialog, "Source code", "github.com/ctmhod/Tubify", "https://github.com/ctmhod/Tubify"));
         content.addView(linkRow(dialog, "Report issue", "github.com/ctmhod/Tubify/issues", "https://github.com/ctmhod/Tubify/issues"));
         content.addView(linkRow(dialog, "Contact developer", "@ctmhod on Telegram", "https://t.me/ctmhod"));
-        // The error log (with diagnostics in Tubify Full) shows only on phones with Android Developer options enabled.
+        // The error log shows only on phones with Android Developer options enabled.
         if (android.provider.Settings.Global.getInt(getContentResolver(),
                 android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1) {
         content.addView(actionRow("Error log", "View, copy or clear recent app errors", () -> {
@@ -1115,7 +1115,7 @@ content.addView(sectionLabel("PLAYBACK"));
             android.content.ClipboardManager cm =
                     (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(android.content.ClipData.newPlainText(
-                    "Tubify Lite error log", ErrLog.read()));
+                    "Tubify error log", ErrLog.read()));
             android.widget.Toast.makeText(this, "Error log copied",
                     android.widget.Toast.LENGTH_SHORT).show();
         });
@@ -1711,7 +1711,7 @@ content.addView(sectionLabel("PLAYBACK"));
                     break;
                 case NEED_PERMISSION:
                     bar.setVisibility(View.GONE);
-                    status.setText("To install the update, allow Tubify Lite to install other apps. Open Settings?");
+                    status.setText("To install the update, allow Tubify to install other apps. Open Settings?");
                     action.setText("Open Settings");
                     action.setVisibility(View.VISIBLE);
                     action.setOnClickListener(v -> um.onInstallClicked(MainActivity.this));

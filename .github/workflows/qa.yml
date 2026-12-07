@@ -17,7 +17,6 @@ jobs:
       matrix:
         include:
           - { name: lite, pkg: com.tubify.lite, wait: 15, gpu: swiftshader_indirect, mem: 3072 }
-          - { name: full, pkg: com.tubify.app, wait: 30, gpu: swangle_indirect, mem: 4096 }
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
@@ -30,13 +29,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir apks
-          if [ "${{ matrix.name }}" = lite ]; then
-            gh release download ${{ inputs.new_tag }} -p 'Tubify-Lite-*.apk' -D apks/new
-            gh release download ${{ inputs.old_tag }} -p 'Tubify-Lite-*.apk' -D apks/old
-          else
-            gh release download ${{ inputs.new_tag }} -p '*-x86_64.apk' -D apks/new
-            gh release download ${{ inputs.old_tag }} -p '*-x86_64.apk' -D apks/old
-          fi
+          gh release download ${{ inputs.new_tag }} -p 'Tubify-v*.apk' -D apks/new
+          gh release download ${{ inputs.old_tag }} -p 'Tubify-Lite-*.apk' -D apks/old || gh release download ${{ inputs.old_tag }} -p 'Tubify-v*.apk' -D apks/old
           ls -l apks/*
       - name: QA walkthrough
         uses: reactivecircus/android-emulator-runner@v2
@@ -46,7 +40,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -memory ${{ matrix.mem }}
           disable-animations: true
-          script: FAKE="${{ inputs.old_tag }}"; bash qa/qa.sh ${{ matrix.pkg }} "$(ls apks/new/*-x86_64.apk 2>/dev/null || ls apks/new/*.apk | head -1)" "$(ls apks/old/*-x86_64.apk 2>/dev/null || ls apks/old/*.apk | head -1)" qa-out-${{ matrix.name }} ${{ matrix.wait }} ${{ inputs.new_tag }} "${FAKE#v}"
+          script: FAKE="${{ inputs.old_tag }}"; bash qa/qa.sh ${{ matrix.pkg }} "$(ls apks/new/*.apk | head -1)" "$(ls apks/old/*.apk | head -1)" qa-out-${{ matrix.name }} ${{ matrix.wait }} ${{ inputs.new_tag }} "${FAKE#v}"
       - name: Upload QA evidence
         if: always()
         uses: actions/upload-artifact@v4

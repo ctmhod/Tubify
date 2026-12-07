@@ -31,13 +31,12 @@ jobs:
           TUBIFY_STORE_FILE: /tmp/sign/tubify.p12
           TUBIFY_STORE_PASSWORD: ${{ secrets.TUBIFY_KEYSTORE_PASSWORD }}
           TUBIFY_KEY_PASSWORD: ${{ secrets.TUBIFY_KEY_PASSWORD }}
-        run: gradle :app:assembleRelease :lite:assembleRelease --no-daemon
+        run: gradle :lite:assembleRelease --no-daemon
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: apks
           path: |
-            app/build/outputs/apk/release/*x86_64-release.apk
             lite/build/outputs/apk/release/*universal-release.apk
           retention-days: 1
 
@@ -49,8 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: full, pkg: com.tubify.app, apk_glob: 'app-x86_64', wait: 45, gpu: swangle_indirect, mem: 4096, gear: 'Tubify settings', a11y: 0 }
-          - { name: lite, pkg: com.tubify.lite, apk_glob: 'lite-universal', wait: 20, gpu: swiftshader_indirect, mem: 3072, gear: 'Tubify Lite settings', a11y: 0 }
+          - { name: lite, pkg: com.tubify.lite, apk_glob: 'lite-universal', wait: 20, gpu: swiftshader_indirect, mem: 3072, gear: 'Tubify settings', a11y: 0 }
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
@@ -67,11 +65,7 @@ jobs:
         run: |
           set -e
           ls -l apks
-          if [ "${{ matrix.name }}" = full ]; then
-            F=$(find apks/app -name '*x86_64-release.apk' | head -1)
-          else
-            F=$(find apks/lite -name '*universal-release.apk' | head -1)
-          fi
+          F=$(find apks/lite -name '*universal-release.apk' | head -1)
           echo "APK: $F"
           [ -n "$F" ]
           cp "$F" app.apk

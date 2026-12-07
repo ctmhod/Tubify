@@ -138,7 +138,7 @@ has sp0 "Block sponsors"
 grep -q "Segment data from SponsorBlock" "$OUT/sp0.xml" && log "PASS attribution line shown" || log "FAIL attribution line missing"
 ytx 70-sponsor-video "https://m.youtube.com/watch?v=j5HZgg6gXNo"
 grep -h "TUBIFY_TWEAK sponsor" "$OUT/logcat-70-sponsor-video.txt" | head -5 | tee -a "$R"
-grep -q "sponsor segments=[1-9]" "$OUT/logcat-70-sponsor-video.txt" && log "PASS sponsor segments fetched" || log "INFO no sponsor segment log (Full uses the extension)"
+grep -q "sponsor segments=[1-9]" "$OUT/logcat-70-sponsor-video.txt" && log "PASS sponsor segments fetched" || log "INFO no sponsor segment log"
 log "== 15 full shorts/home"
 ytx 71-home-shorts-hidden "https://m.youtube.com/" --ez tubify_shorts true
 ytx 72-home-shorts-shown "https://m.youtube.com/" --ez tubify_shorts false
@@ -153,7 +153,7 @@ shot 81-pull-mid
 adb shell input motionevent UP 160 470
 sleep $((W+8)); shot 82-pull-after
 adb logcat -d > "$OUT/logcat-pull.txt"
-# Reload evidence differs per engine: Full (Gecko) logs a GeckoView PageStart
+# Reload evidence differs per engine: The old Gecko build logged a GeckoView PageStart
 # on reload; Lite (WebView) re-injects the ad cleaner which logs once per load.
 if [ "$PKG" = "com.tubify.lite" ]; then MARK="TUBIFY_TWEAK adclean on"; else MARK="GeckoView:PageStart"; fi
 n=$(grep -c "$MARK" "$OUT/logcat-pull.txt")

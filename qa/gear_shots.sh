@@ -11,7 +11,7 @@ dump(){ timeout 60 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb
 adb uninstall $PKG >/dev/null 2>&1
 OUT1=$(adb install -r "$APK" 2>&1) && log "installed" || { log "FAIL install: $OUT1"; exit 1; }
 
-# Cold start once through the launcher activity (Gecko/uBlock need a long first boot), like probe_full.sh.
+# Cold start once through the launcher activity (Gecko/uBlock need a long first boot), .
 adb logcat -c
 adb shell am start -n $PKG/.MainActivity >/dev/null
 log "cold start wait ${W}s"

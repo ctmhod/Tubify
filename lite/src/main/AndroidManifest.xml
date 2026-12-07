@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
-        android:label="Tubify Lite"
+        android:label="Tubify"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Tubify.Launch"
         android:hardwareAccelerated="true"
