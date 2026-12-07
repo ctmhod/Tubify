@@ -246,7 +246,7 @@ public class UpdateManager {
                     if (slowDownloadForTesting) {
                         // QA hook: stretch the whole download to ~45 s regardless
                         // of asset size, so a mid-download cancel is testable on
-                        // both flavors (the Lite APK is tiny).
+                        // any build (the APK is tiny).
                         long perChunk = total > 0 ? Math.max(40, 45000L * buf.length / total) : 400;
                         Thread.sleep(perChunk);
                     }

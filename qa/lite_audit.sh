@@ -1,5 +1,5 @@
 #!/bin/bash
-# usage: lite_audit.sh APK OUTDIR   (Tubify Lite feature audit)
+# usage: lite_audit.sh APK OUTDIR   (Tubify feature audit)
 APK=$1; OUT=$2; PKG=${PKG:-com.tubify.lite}; M=${WAITX:-1}
 mkdir -p "$OUT"; R="$OUT/report.txt"; : > "$R"
 log(){ echo "$*" | tee -a "$R"; }

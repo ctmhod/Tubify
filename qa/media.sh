@@ -1,5 +1,5 @@
 #!/bin/bash
-# usage: media.sh APK OUTDIR   (media notification player QA; PKG env selects Full/Lite)
+# usage: media.sh APK OUTDIR   (media notification player QA; PKG env selects the package)
 APK=$1; OUT=$2; PKG=${PKG:-com.tubify.lite}
 mkdir -p "$OUT"; R="$OUT/report.txt"; : > "$R"
 log(){ echo "$*" | tee -a "$R"; }

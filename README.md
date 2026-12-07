@@ -4,21 +4,13 @@
   <img src="docs/icon.png" width="128" alt="Tubify icon">
 </p>
 
-A minimal YouTube client for Android in two flavors. No ads, no Shorts, no suggestions, no comments. Just YouTube.
+A minimal YouTube client for Android. No ads, no Shorts, no suggestions, no comments. Just YouTube.
 
-## Two variants
-
-| | **Tubify** (Full) | **Tubify Lite** |
-|---|---|---|
-| Engine | GeckoView (real Firefox engine) | Android WebView |
-| Ad blocking | uBlock Origin, installed from addons.mozilla.org on first run | Built-in request blocking (weaker, no filter lists) |
-| Size | Large (includes the Firefox engine) | Very small |
-| Google sign-in | Works | Works |
-| Good for | Daily use | The lightest possible YouTube |
+Tubify is a small WebView app: one APK of well under 1 MB that works on every Android 10+ device (arm64, 32-bit ARM and x86 alike), because it has no native code.
 
 ## Features
 
-- Ad blocking (uBlock Origin in Full, built-in blocking in Lite)
+- Ad blocking (built-in request blocking plus an ad cleaner)
 - Gear button in the YouTube header with instant toggles:
   - Ad blocking
   - Hide Shorts (including the bottom-nav Shorts tab)
@@ -27,7 +19,7 @@ A minimal YouTube client for Android in two flavors. No ads, no Shorts, no sugge
 - Theme: follows the system by default, or force dark/light in the settings sheet
 - Black launch screen with the Tubify icon while the app starts
 - One About section in settings: check for updates, source code, issue reporting and developer contact
-- Built-in error log (with diagnostics in Full: tweaks extension state, app bridge, uBlock Origin state) appears when Android Developer options are on
+- Built-in error log appears when Android Developer options are on
 - In-app updater: check for updates from the settings sheet and install the new APK in place
 - Dark, app-like (PWA) feel
 - Themed launcher icon (adaptive + monochrome)
@@ -38,30 +30,25 @@ A minimal YouTube client for Android in two flavors. No ads, no Shorts, no sugge
 Requires Android 10 (API 29) or newer.
 
 1. Open [Releases](https://github.com/ctmhod/Tubify/releases) and pick the latest version.
-2. Download the right APK (the universal files come first on the release page; Tubify Lite is one all-device APK):
-   - **Tubify-Lite-vX.Y.Z.apk** - the tiny WebView build; one file that works on every device (it has no native code)
-   - **Tubify-vX.Y.Z-all-universal.apk** - Full build, works on every device; large (GeckoView inside)
-   - **Tubify-vX.Y.Z-arm64-v8a.apk** - Full build for most phones from the last years (much smaller than universal)
-   - **Tubify-vX.Y.Z-armeabi-v7a.apk** - Full build for older 32-bit phones
-   - **Tubify-vX.Y.Z-x86.apk** and **Tubify-vX.Y.Z-x86_64.apk** - Full build for x86 devices and emulators
+2. Download **Tubify-vX.Y.Z.apk**. It is the only APK on each release and it works on every device.
 3. Open the APK and allow "install unknown apps" when Android asks.
-4. Full version: on first run, uBlock Origin installs itself from addons.mozilla.org and the page reloads once. Tap the gear in the YouTube header to set your tweaks.
+
+Coming from an older Tubify (Full or Lite) build? The GeckoView "Full" builds and the per-processor and universal APKs are gone. Install the new APK once by hand; from then on the in-app updater keeps it current. The old Full app (`com.tubify.app`) is a separate install and can be uninstalled.
 
 ### "App not installed"?
 
 - **Uninstall the old version first.** Older test builds were signed with a different key, so Android won't update over them. Your settings reset; nothing else is lost.
-- **Use the build made for your phone.** The all-universal APK works on every device. If it won't install, pick the one for your CPU: arm64-v8a for most phones, armeabi-v7a for older 32-bit phones, x86 or x86_64 for emulators and x86 devices.
 - **Don't downgrade.** Uninstall first if you must go back to an older version.
 
 ## Notes
 
-- Tubify is a web wrapper around [m.youtube.com](https://m.youtube.com) with extensions. Using it is subject to the [YouTube Terms of Service](https://www.youtube.com/t/terms).
+- Tubify is a web wrapper around [m.youtube.com](https://m.youtube.com). Using it is subject to the [YouTube Terms of Service](https://www.youtube.com/t/terms).
 - Tubify is not affiliated with, sponsored or endorsed by YouTube or Google. "YouTube" is a trademark of Google LLC.
-- Tubify Lite depends on the system WebView and needs a WebView provider (Chrome) installed; its Google sign-in and ad blocking are less reliable by design.
+- Tubify depends on the system WebView and needs a WebView provider (Chrome) installed.
 - Sponsor skipping uses segment data from [SponsorBlock](https://sponsor.ajay.app) by Ajay Ramachandran, licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 ## Build
 
-Every release is smoke-tested on an Android 10 (API 29) emulator in CI before publishing: install, launch, crash check, screenshot.
+Every release is smoke-tested on an Android 10 (API 29) emulator in CI before publishing: install, launch, crash check, screenshot, ad cleaner check.
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`) straight from this source tree and signed with the Tubify release key stored in CI secrets. Old-release icon refreshes use `.github/workflows/reicon.yml`, which swaps icon pixels inside the published APKs and re-signs them with the same key, without deleting or recreating any release.
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) straight from this source tree and signed with the Tubify release key stored in CI secrets. Old-release icon refreshes use `.github/workflows/reicon.yml`, which swaps icon pixels inside a published APK and re-signs it with the same key.

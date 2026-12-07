@@ -14,7 +14,6 @@ jobs:
       matrix:
         include:
           - { name: lite, pkg: com.tubify.lite, wait: 15, gpu: swiftshader_indirect, mem: 3072 }
-          - { name: full, pkg: com.tubify.app, wait: 30, gpu: swangle_indirect, mem: 4096 }
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
@@ -26,11 +25,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ matrix.name }}" = lite ]; then
-            gh release download ${{ inputs.tag }} -p 'Tubify-Lite-*-x86_64.apk' -O app.apk || gh release download ${{ inputs.tag }} -p 'Tubify-Lite-*.apk' -O app.apk
-          else
-            gh release download ${{ inputs.tag }} -p 'Tubify-v*-x86_64.apk' -O app.apk
-          fi
+          gh release download ${{ inputs.tag }} -p 'Tubify-v*.apk' -O app.apk || gh release download ${{ inputs.tag }} -p 'Tubify-Lite-*.apk' -O app.apk
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 29
