@@ -214,7 +214,7 @@ jobs:
 Which APK should I install?
 - arm64-v8a: most phones made from about 2017 onward. Start here.
 - armeabi-v7a: older 32-bit phones.
-- x86 / x86_64: emulators and some tablets."
+- x86_64: emulators and some tablets."
           # GitHub lists assets alphabetically: Tubify-Lite-* first, then the Full per-processor builds starting with arm64-v8a.
           gh release create "v$VERSION" --title "Tubify v$VERSION" --notes "$NOTES" --latest \
             "Tubify-Lite-v$VERSION.apk" \
