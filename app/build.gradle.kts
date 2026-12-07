@@ -10,8 +10,8 @@ android {
         applicationId = "com.tubify.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 81
-        versionName = "0.1.80"
+        versionCode = 82
+        versionName = "0.1.81"
         resourceConfigurations.add("en")
     }
 
@@ -54,6 +54,11 @@ android {
             // declares its crash-handler service, and without the libs the
             // service dies on load, looping "Tubify keeps stopping" dialogs
             // while the app keeps working.
+            // -PslimUniversal=true builds the universal APK with phone ABIs only
+            // (arm64-v8a + armeabi-v7a): x86/x86_64 Gecko is ~100 MB of dead weight there.
+            if (providers.gradleProperty("slimUniversal").isPresent) {
+                excludes += setOf("**/x86/**", "**/x86_64/**")
+            }
         }
     }
 

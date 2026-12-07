@@ -6,11 +6,11 @@ on:
       tag:
         description: Release tag holding the universal asset
         required: true
-        default: v0.1.79
+        default: v0.1.81
       asset:
         description: Universal asset name
         required: true
-        default: Tubify-v0.1.79-all-universal.apk
+        default: Tubify-v0.1.81-all-universal.apk
 
 jobs:
   verify:
@@ -43,11 +43,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Install and launch on Android 10 emulator
+      - name: Install and launch on Android 14 emulator (ARM translation)
         timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 29
+          api-level: 34
           target: google_apis
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -partition-size 4096
