@@ -90,6 +90,30 @@ jobs:
           done
           test -f "out/Tubify-Lite-v$VERSION.apk"
 
+      - name: Build slim universal (arm64-v8a + armeabi-v7a only)
+        env:
+          TUBIFY_STORE_FILE: /tmp/sign/tubify.p12
+          TUBIFY_STORE_PASSWORD: ${{ secrets.TUBIFY_KEYSTORE_PASSWORD }}
+          TUBIFY_KEY_PASSWORD: ${{ secrets.TUBIFY_KEY_PASSWORD }}
+        run: |
+          set -e
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          rm -rf app/build/outputs/apk/release
+          gradle :app:assembleRelease -PslimUniversal=true --no-daemon
+          U=$(ls app/build/outputs/apk/release/*universal-release.apk | head -1)
+          zipalign -f 4 "$U" /tmp/universal-aligned.apk
+          apksigner sign \
+            --ks /tmp/sign/tubify.p12 --ks-key-alias tubify \
+            --ks-pass "pass:$TUBIFY_STORE_PASSWORD" --key-pass "pass:$TUBIFY_KEY_PASSWORD" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --in /tmp/universal-aligned.apk --out "out/Tubify-v$VERSION-all-universal.apk"
+          zipalign -c 4 "out/Tubify-v$VERSION-all-universal.apk"
+          A="out/Tubify-v$VERSION-all-universal.apk"
+          unzip -l "$A" | grep -q 'lib/arm64-v8a/libxul.so'
+          unzip -l "$A" | grep -q 'lib/armeabi-v7a/libxul.so'
+          test -z "$(unzip -l "$A" | grep -E 'lib/x86')"
+          ls -l out
+
       - name: Verify APK contents
         run: |
           set -e
@@ -211,7 +235,7 @@ jobs:
           cd out
           SIZES=""
           for f in *.apk; do SIZES="$SIZES $f: $(du -h "$f" | cut -f1)."; done
-          NOTES="Tubify v$VERSION: adds a media notification player, like in Stationify. While a video plays, the notification shade and the lock screen show the title, channel, artwork and previous / play-pause / next buttons, and playback keeps going with the screen off. Tapping the buttons controls the video. Both Tubify Full and Tubify Lite have it. Tubify Full: start with the all-universal APK (works on every device), or pick a smaller per-architecture build: arm64-v8a, armeabi-v7a, x86, x86_64. Tubify Lite ships as ONE APK that works on every device, listed first. Requires Android 10+. Sizes:$SIZES"
+          NOTES="Tubify v$VERSION: makes the universal APK much smaller: it now contains only the arm64-v8a and armeabi-v7a engines used by real phones and tablets. x86 and x86_64 devices (emulators) should use their own per-architecture APKs. No app changes. Tubify Full: start with the all-universal APK (arm64-v8a + armeabi-v7a, works on every phone and tablet; smaller than before because the x86 emulator builds are no longer packed into it), or pick a smaller per-architecture build: arm64-v8a, armeabi-v7a, x86, x86_64. Tubify Lite ships as ONE APK that works on every device, listed first. Requires Android 10+. Sizes:$SIZES"
           # Universal files are uploaded first (GitHub lists assets alphabetically: Tubify-Lite..., then Tubify-v...-all-universal, then the per-ABI builds).
           gh release create "v$VERSION" --title "Tubify v$VERSION" --notes "$NOTES" --latest \
             "Tubify-Lite-v$VERSION.apk" "Tubify-v$VERSION-all-universal.apk" \
