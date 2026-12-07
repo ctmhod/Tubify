@@ -75,7 +75,6 @@ jobs:
             case "$f" in
               *arm64-v8a-release.apk) cp "$f" "out/Tubify-v$VERSION-arm64-v8a.apk" ;;
               *armeabi-v7a-release.apk) cp "$f" "out/Tubify-v$VERSION-armeabi-v7a.apk" ;;
-              *-x86-release.apk) cp "$f" "out/Tubify-v$VERSION-x86.apk" ;;
               *x86_64-release.apk) cp "$f" "out/Tubify-v$VERSION-x86_64.apk" ;;
             esac
           done
@@ -84,7 +83,7 @@ jobs:
             cp "$f" "out/Tubify-Lite-v$VERSION.apk"
           done
           ls -l out
-          for n in arm64-v8a armeabi-v7a x86 x86_64; do
+          for n in arm64-v8a armeabi-v7a x86_64; do
             test -f "out/Tubify-v$VERSION-$n.apk"
           done
           test -f "out/Tubify-Lite-v$VERSION.apk"
@@ -220,5 +219,5 @@ Which APK should I install?
           gh release create "v$VERSION" --title "Tubify v$VERSION" --notes "$NOTES" --latest \
             "Tubify-Lite-v$VERSION.apk" \
             "Tubify-v$VERSION-arm64-v8a.apk" "Tubify-v$VERSION-armeabi-v7a.apk" \
-            "Tubify-v$VERSION-x86.apk" "Tubify-v$VERSION-x86_64.apk"
+            "Tubify-v$VERSION-x86_64.apk"
           cd ..
