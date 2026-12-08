@@ -64,7 +64,9 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072
           disable-animations: true
-          script: bash qa/update_fallback.sh com.tubify.lite app.apk fb-out 20
+          script: |
+            bash qa/update_fallback.sh com.tubify.lite app.apk fb-out 20
+            bash qa/update_states.sh com.tubify.lite app.apk fb-out/states 20
       - name: Upload QA evidence
         if: always()
         uses: actions/upload-artifact@v4

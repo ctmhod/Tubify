@@ -1683,28 +1683,29 @@ content.addView(sectionLabel("PLAYBACK"));
             close.setText(needPerm ? "Cancel" : "Close");
             boolean err = um.getState() == UpdateManager.State.ERROR;
             page.setVisibility(err ? View.VISIBLE : View.GONE);
-            buttons.setOrientation(err ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-            TextView[] bs = {page, action, close};
+            // Same button style in every update state: main action filled, the rest framed, stacked full width.
+            UpdateManager.State stt = um.getState();
+            boolean mainFilled = err || stt == UpdateManager.State.AVAILABLE
+                    || stt == UpdateManager.State.READY || stt == UpdateManager.State.NEED_PERMISSION;
+            TextView main = err ? page : action;
+            buttons.removeAllViews();
+            buttons.setOrientation(LinearLayout.VERTICAL);
+            TextView[] bs = err ? new TextView[]{page, action, close} : new TextView[]{action, close};
             for (int i = 0; i < bs.length; i++) {
                 TextView b = bs[i];
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        err ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT,
-                        err ? dp(48) : ViewGroup.LayoutParams.WRAP_CONTENT);
-                if (err && i > 0) lp.topMargin = dp(8);
+                buttons.addView(b);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+                if (i > 0) lp.topMargin = dp(8);
                 b.setLayoutParams(lp);
                 b.setGravity(Gravity.CENTER);
-                b.setPadding(dp(18), dp(10), dp(err ? 18 : 10), dp(10));
-                if (err) {
-                    GradientDrawable g = new GradientDrawable();
-                    g.setCornerRadius(dp(24));
-                    g.setColor(i == 0 ? COL_ACCENT : Color.TRANSPARENT);
-                    if (i != 0) g.setStroke(dp(1), COL_TEXT2);
-                    b.setBackground(g);
-                    b.setTextColor(i == 0 ? COL_BASE : (i == 2 ? COL_TEXT : COL_ACCENT));
-                } else {
-                    b.setBackground(null);
-                    b.setTextColor(i == 2 ? COL_TEXT : COL_ACCENT);
-                }
+                b.setPadding(dp(18), dp(10), dp(18), dp(10));
+                GradientDrawable g = new GradientDrawable();
+                g.setCornerRadius(dp(24));
+                boolean filled = mainFilled && b == main;
+                g.setColor(filled ? COL_ACCENT : Color.TRANSPARENT);
+                if (!filled) g.setStroke(dp(1), COL_TEXT2);
+                b.setBackground(g);
+                b.setTextColor(filled ? COL_BASE : (b == close ? COL_TEXT : COL_ACCENT));
             }
             switch (um.getState()) {
                 case IDLE:
