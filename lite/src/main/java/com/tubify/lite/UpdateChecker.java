@@ -100,6 +100,18 @@ public class UpdateChecker {
         }, "update-check").start();
     }
 
+    /** Fallback for any failed update step: the page where the newest APK can be downloaded by hand. */
+    public static final String DOWNLOAD_PAGE = "https://github.com/" + REPO + "/releases/latest";
+
+    public static void openDownloadPage(android.content.Context context) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD_PAGE));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(i);
+        } catch (Exception ignored) {
+        }
+    }
+
     /** True when the app may request package installs without asking the user first. */
     public static boolean canInstall(Activity activity) {
         return Build.VERSION.SDK_INT < 26 || activity.getPackageManager().canRequestPackageInstalls();
