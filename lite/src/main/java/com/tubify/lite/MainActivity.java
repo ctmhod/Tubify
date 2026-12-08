@@ -1661,10 +1661,7 @@ content.addView(sectionLabel("PLAYBACK"));
         page.setGravity(Gravity.CENTER);
         page.setVisibility(View.GONE);
         page.setOnClickListener(v -> UpdateChecker.openDownloadPage(MainActivity.this));
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        plp.gravity = Gravity.END;
-        box.addView(page, plp);
+        buttons.addView(page, 0);
         box.addView(buttons);
 
         d.setContentView(box);
@@ -1684,7 +1681,31 @@ content.addView(sectionLabel("PLAYBACK"));
             boolean needPerm = um.getState() == UpdateManager.State.NEED_PERMISSION;
             title.setText(needPerm ? "Allow installation" : "Check updates");
             close.setText(needPerm ? "Cancel" : "Close");
-            page.setVisibility(um.getState() == UpdateManager.State.ERROR ? View.VISIBLE : View.GONE);
+            boolean err = um.getState() == UpdateManager.State.ERROR;
+            page.setVisibility(err ? View.VISIBLE : View.GONE);
+            buttons.setOrientation(err ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+            TextView[] bs = {page, action, close};
+            for (int i = 0; i < bs.length; i++) {
+                TextView b = bs[i];
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        err ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT,
+                        err ? dp(48) : ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (err && i > 0) lp.topMargin = dp(8);
+                b.setLayoutParams(lp);
+                b.setGravity(Gravity.CENTER);
+                b.setPadding(dp(18), dp(10), dp(err ? 18 : 10), dp(10));
+                if (err) {
+                    GradientDrawable g = new GradientDrawable();
+                    g.setCornerRadius(dp(24));
+                    g.setColor(Color.TRANSPARENT);
+                    g.setStroke(dp(i == 0 ? 2 : 1), i == 0 ? COL_ACCENT : COL_TEXT2);
+                    b.setBackground(g);
+                    b.setTextColor(i == 2 ? COL_TEXT : COL_ACCENT);
+                } else {
+                    b.setBackground(null);
+                    b.setTextColor(i == 2 ? COL_TEXT : COL_ACCENT);
+                }
+            }
             switch (um.getState()) {
                 case IDLE:
                 case CHECKING:
