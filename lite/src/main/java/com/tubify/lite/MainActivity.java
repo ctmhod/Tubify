@@ -1697,10 +1697,10 @@ content.addView(sectionLabel("PLAYBACK"));
                 if (err) {
                     GradientDrawable g = new GradientDrawable();
                     g.setCornerRadius(dp(24));
-                    g.setColor(Color.TRANSPARENT);
-                    g.setStroke(dp(i == 0 ? 2 : 1), i == 0 ? COL_ACCENT : COL_TEXT2);
+                    g.setColor(i == 0 ? COL_ACCENT : Color.TRANSPARENT);
+                    if (i != 0) g.setStroke(dp(1), COL_TEXT2);
                     b.setBackground(g);
-                    b.setTextColor(i == 2 ? COL_TEXT : COL_ACCENT);
+                    b.setTextColor(i == 0 ? COL_BASE : (i == 2 ? COL_TEXT : COL_ACCENT));
                 } else {
                     b.setBackground(null);
                     b.setTextColor(i == 2 ? COL_TEXT : COL_ACCENT);
