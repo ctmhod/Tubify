@@ -350,6 +350,13 @@ public class UpdateManager {
             return;
         }
         Log.i(TAG, "launching installer");
-        UpdateChecker.install(activity, f);
+        try {
+            UpdateChecker.install(activity, f);
+        } catch (Exception e) {
+            Log.w(TAG, "installer could not start: " + e.getMessage());
+            errorWasDownload = true;
+            state = State.ERROR;
+            emit();
+        }
     }
 }

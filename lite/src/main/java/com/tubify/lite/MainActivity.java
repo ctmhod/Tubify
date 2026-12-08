@@ -1650,6 +1650,21 @@ content.addView(sectionLabel("PLAYBACK"));
         close.setOnClickListener(v -> d.dismiss());
         buttons.addView(action);
         buttons.addView(close);
+        // Fallback for any failed update step: the page where the newest APK can be downloaded by hand.
+        final TextView page = new TextView(this);
+        page.setText("Open download page");
+        page.setTextColor(COL_ACCENT);
+        page.setTextSize(16);
+        page.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        page.setPadding(dp(18), dp(10), dp(10), dp(10));
+        page.setMinimumHeight(dp(48));
+        page.setGravity(Gravity.CENTER);
+        page.setVisibility(View.GONE);
+        page.setOnClickListener(v -> UpdateChecker.openDownloadPage(MainActivity.this));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.gravity = Gravity.END;
+        box.addView(page, plp);
         box.addView(buttons);
 
         d.setContentView(box);
@@ -1669,6 +1684,7 @@ content.addView(sectionLabel("PLAYBACK"));
             boolean needPerm = um.getState() == UpdateManager.State.NEED_PERMISSION;
             title.setText(needPerm ? "Allow installation" : "Check updates");
             close.setText(needPerm ? "Cancel" : "Close");
+            page.setVisibility(um.getState() == UpdateManager.State.ERROR ? View.VISIBLE : View.GONE);
             switch (um.getState()) {
                 case IDLE:
                 case CHECKING:
