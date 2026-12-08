@@ -101,7 +101,7 @@ public class UpdateChecker {
     }
 
     /** Fallback for any failed update step: the page where the newest APK can be downloaded by hand. */
-    public static final String DOWNLOAD_PAGE = "https://github.com/" + REPO + "/releases/latest";
+    public static final String DOWNLOAD_PAGE = "https://ctmhod.github.io/Tubify/";
 
     public static void openDownloadPage(android.content.Context context) {
         try {
