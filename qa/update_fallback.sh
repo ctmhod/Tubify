@@ -21,7 +21,7 @@ grep -q "Open download page" "$OUT/chk.xml" && log "PASS dialog offers Open down
 adb logcat -c
 tap "Open download page" || log "FAIL could not tap Open download page"
 sleep 5; shot after-open-page
-adb logcat -d | grep -E "START u0|VIEW" | grep -i "ctmhod/Tubify/releases/latest" | head -3 > "$OUT/intent.txt"
+adb logcat -d | grep -E "START u0|VIEW" | grep -i "ctmhod.github.io/Tubify" | head -3 > "$OUT/intent.txt"
 [ -s "$OUT/intent.txt" ] && log "PASS the releases page was opened" || log "FAIL no VIEW intent for the releases page seen"
 adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1; adb shell svc wifi enable
 adb logcat -d > "$OUT/logcat.txt"
