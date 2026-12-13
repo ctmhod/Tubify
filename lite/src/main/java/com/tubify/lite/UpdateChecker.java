@@ -27,9 +27,10 @@ public class UpdateChecker {
 
     private static final String REPO = "ctmhod/Tubify";
     private static final String LATEST_URL = "https://api.github.com/repos/" + REPO + "/releases/latest";
-    // Tubify ships ONE all-device APK per release: Tubify-<tag>.apk (e.g. Tubify-v0.1.82.apk).
-    // Older releases used Tubify-Lite-<tag>.apk or per-architecture names; those are still accepted.
+    // Tubify ships ONE all-device APK per release, under one fixed name: Tubify.apk.
+    // The versioned names of older releases are still accepted, so an old build can still update.
     private static final String ASSET_PREFIX = "Tubify-";
+    private static final String FIXED_ASSET = "Tubify.apk";
 
     public interface CheckListener {
         /** Already on the newest release. */
@@ -63,7 +64,7 @@ public class UpdateChecker {
                 long size = 0;
                 if (assets != null) {
                     String t = tag.startsWith("v") || tag.startsWith("V") ? tag : "v" + tag;
-                    String[] wanted = { ASSET_PREFIX + t + ".apk", ASSET_PREFIX + "Lite-" + t + ".apk" };
+                    String[] wanted = { FIXED_ASSET, ASSET_PREFIX + t + ".apk", ASSET_PREFIX + "Lite-" + t + ".apk" };
                     // 1. The single all-device APK of this release (new name, then the old Lite name).
                     for (String w : wanted) {
                         for (int i = 0; i < assets.length() && url == null; i++) {
