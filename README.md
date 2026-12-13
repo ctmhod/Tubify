@@ -1,8 +1,6 @@
-# Tubify
+<p align="center"><img src="docs/icon.png" width="128" alt="Tubify app icon"></p>
 
-<p align="center">
-  <img src="docs/icon.png" width="128" alt="Tubify icon">
-</p>
+<h1 align="center">Tubify</h1>
 
 A minimal YouTube client for Android. No ads, no Shorts, no suggestions, no comments. Just YouTube.
 
