@@ -1012,10 +1012,12 @@ content.addView(sectionLabel("PLAYBACK"));
         }));
 
         content.addView(sectionLabel("ABOUT"));
-        content.addView(actionRow("Check updates", "Look for a newer version and install it", this::showUpdateDialog));
+        content.addView(actionRow("Check for updates", "Look for a newer version and install it", this::showUpdateDialog));
         content.addView(linkRow(dialog, "Source code", "github.com/ctmhod/Tubify", "https://github.com/ctmhod/Tubify"));
-        content.addView(linkRow(dialog, "Report issue", "github.com/ctmhod/Tubify/issues", "https://github.com/ctmhod/Tubify/issues"));
+        content.addView(linkRow(dialog, "Report an issue", "github.com/ctmhod/Tubify/issues", "https://github.com/ctmhod/Tubify/issues"));
         content.addView(linkRow(dialog, "Contact developer", "@ctmhod on Telegram", "https://t.me/ctmhod"));
+        content.addView(actionRow("Share the app", "Send the download link", () -> { dialog.dismiss(); shareApp(); }));
+        content.addView(actionRow("Privacy policy", "What Tubify does with your data", () -> { dialog.dismiss(); showPrivacyPolicy(); }));
         // The error log shows only on phones with Android Developer options enabled.
         if (android.provider.Settings.Global.getInt(getContentResolver(),
                 android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1) {
@@ -1138,6 +1140,94 @@ content.addView(sectionLabel("PLAYBACK"));
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, height);
         }
         dialog.show();
+    }
+
+    /** The system share sheet, with a short description and the download page (never the repository). */
+    private void shareApp() {
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_TEXT,
+                "Tubify: a lightweight YouTube app for Android, with ads and sponsor segments blocked. "
+                        + UpdateChecker.DOWNLOAD_PAGE);
+        try {
+            startActivity(Intent.createChooser(send, "Share the app"));
+        } catch (Throwable ignored) { }
+    }
+
+    /** A plain text sheet, the same shape as the error log: title, scrolling body, one Close. */
+    private void showInfoSheet(String titleText, String[] lines) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable boxBg = new GradientDrawable();
+        boxBg.setColor(COL_BASE);
+        float boxR = dp(28);
+        boxBg.setCornerRadii(new float[]{boxR, boxR, boxR, boxR, 0, 0, 0, 0});
+        box.setBackground(boxBg);
+        box.setPadding(dp(16), dp(10), dp(16), dp(8));
+        View handle = new View(this);
+        GradientDrawable handleBg = new GradientDrawable();
+        handleBg.setColor(COL_BORDER);
+        handleBg.setCornerRadius(dp(2));
+        handle.setBackground(handleBg);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(dp(32), dp(4));
+        hlp.gravity = Gravity.CENTER_HORIZONTAL;
+        hlp.bottomMargin = dp(14);
+        box.addView(handle, hlp);
+
+        TextView title = new TextView(this);
+        title.setText(titleText);
+        title.setTextColor(COL_TEXT);
+        title.setTextSize(19);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        box.addView(title);
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(0, dp(10), 0, dp(4));
+        for (String line : lines) {
+            TextView p = new TextView(this);
+            p.setText(line);
+            p.setTextColor(COL_TEXT);
+            p.setTextSize(14);
+            p.setLineSpacing(dp(3), 1f);
+            p.setPadding(0, 0, 0, dp(12));
+            texts.addView(p);
+        }
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.addView(texts);
+        box.addView(sv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        btns.setGravity(Gravity.END);
+        TextView close = logButton("Close");
+        close.setOnClickListener(v -> dialog.dismiss());
+        btns.addView(close);
+        box.addView(btns);
+
+        dialog.setContentView(box);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setGravity(Gravity.BOTTOM);
+            int height = (int) (getResources().getDisplayMetrics().heightPixels * 0.75f);
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, height);
+        }
+        dialog.show();
+    }
+
+    private void showPrivacyPolicy() {
+        showInfoSheet("Privacy policy", new String[]{
+                "Tubify collects nothing about you. There is no account of its own, no analytics and no advertising.",
+                "YouTube opens inside the app the way it does in a browser, so what you do there is covered by Google's own terms and privacy policy.",
+                "Your settings stay on this phone.",
+                "The app uses the network to load YouTube, to ask the public SponsorBlock database for sponsor segments when sponsor blocking is on (only the first four characters of the video's hash are sent), and to check GitHub for a newer version.",
+                "Nothing is sent to the developer.",
+        });
     }
 
     private TextView logButton(String text) {
