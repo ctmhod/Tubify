@@ -11,7 +11,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 89
-        versionName = "0.1.88"
+        versionName = "1.0.0"
         resourceConfigurations.add("en")
     }
 
