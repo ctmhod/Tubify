@@ -174,5 +174,5 @@ jobs:
           cd out
           SIZE=$(du -h "Tubify.apk" | cut -f1)
           NOTES="Tubify v$VERSION. One small APK ($SIZE) that works on every Android 10+ device. No per-processor builds and no universal variant: Tubify is a WebView app with no native code, so a single file fits arm64, 32-bit ARM and x86 alike."
-          gh release create "v$VERSION" --title "Tubify v$VERSION" --notes "$NOTES" --latest "Tubify.apk"
+          gh release upload "v$VERSION" "Tubify.apk" --clobber
           cd ..
