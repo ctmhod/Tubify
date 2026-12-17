@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Walletify probe 2: finish onboarding, then dump the home screen's controls.
+# Walletify: home with a real transaction, the add-expense keypad, categories, settings,
+# and the quick-access sheet, all on the shared Pixel 6 surface.
 source "$(dirname "$0")/lib.sh"
 display; immersive
 apk="$(apk_path)"
@@ -12,27 +13,8 @@ adb install -r /tmp/promo.apk >/dev/null 2>&1
 grant POST_NOTIFICATIONS
 adb shell cmd uimode night yes
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
-tree() {
-  dump || return 0
-  echo "=== $1" >> "$OUT/tree.txt"
-  python3 - >> "$OUT/tree.txt" <<'PY'
-import re
-x = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
-for t in re.findall(r'<node[^>]*>', x):
-    txt = re.search(r'text="([^"]*)"', t)
-    desc = re.search(r'content-desc="([^"]*)"', t)
-    rid = re.search(r'resource-id="([^"]*)"', t)
-    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
-    txt = txt.group(1) if txt else ''
-    desc = desc.group(1) if desc else ''
-    rid = rid.group(1).split('/')[-1] if rid else ''
-    clk = 'C' if 'clickable="true"' in t else ' '
-    if not (txt or desc or rid):
-        continue
-    print(clk, txt[:40], '|', desc[:30], '|', rid, '|', b.groups() if b else '')
-PY
-}
 T() { python3 $U tap-text "$1" >/dev/null 2>&1; sleep "${2:-2}"; }
+# onboarding
 python3 $U tap-first CheckBox >/dev/null 2>&1; sleep 1
 for _ in 1 2; do adb shell input swipe 540 1800 540 600 300; sleep 1; done
 python3 $U tap-bottom >/dev/null 2>&1; sleep 5
@@ -49,11 +31,33 @@ for _ in $(seq 1 12); do
   esac
 done
 sleep 2
-tree "home"
-shot probe-home
-xy=$(python3 $UI biggest 0.6)
-echo "biggest bottom clickable: $xy"
-if [ -n "$xy" ]; then adb shell input tap $xy; sleep 4; fi
-tree "after biggest-bottom tap"
-shot probe-after-fab
-echo WALLETIFY PROBE2 DONE
+# dismiss the "Adjust your initial balance" bubble so the home screen is clean
+tapq "prompt_dismiss" exact 2 || true
+FAB_X=540; FAB_Y=2247
+QA_X=965;  QA_Y=169
+# one real expense, so home is not empty
+adb shell input tap $FAB_X $FAB_Y; sleep 4
+tapq "ADD EXPENSE" "" 3 || true
+tapq "5" exact 1 || true
+tapq "0" exact 1 || true
+xy=$($UI bottomright 0.85)
+[ -n "$xy" ] && adb shell input tap $xy && sleep 4
+tapq "Food" "" 3 || true
+tapq "Add" exact 3 || true
+tapq "prompt_dismiss" exact 1 || true
+sleep 2
+shot 01-home
+# the add-expense screen itself
+adb shell input tap $FAB_X $FAB_Y; sleep 4
+tapq "ADD EXPENSE" "" 3 || true
+tapq "5" exact 1 || true
+tapq "0" exact 1 || true
+shot 02-add-expense
+back; sleep 2
+# quick access, then Categories and Settings from it
+adb shell input tap $QA_X $QA_Y; sleep 3
+shot 05-quick-access
+if tapq "Categories" "" 3; then shot 03-categories; back; sleep 2; fi
+adb shell input tap $QA_X $QA_Y; sleep 3
+if tapq "Settings" "" 3; then shot 04-settings; fi
+echo WALLETIFY DONE
