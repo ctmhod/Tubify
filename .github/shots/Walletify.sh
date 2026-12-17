@@ -42,7 +42,19 @@ tapq "prompt_dismiss" exact 2 || true
 FAB_X=540; FAB_Y=2247
 QA_X=965;  QA_Y=169
 MENU_X=847; MENU_Y=2316
-# one real expense so home is not empty
+# a real income and a real expense, so home shows a sensible balance and a transaction
+adb shell input tap $FAB_X $FAB_Y; sleep 4
+tapq "ADD INCOME" "" 3 || true
+tapq "2" exact 1 || true
+tapq "5" exact 1 || true
+tapq "0" exact 1 || true
+tapq "0" exact 1 || true
+xy=$($UI bottomright 0.85)
+[ -n "$xy" ] && adb shell input tap $xy && sleep 4
+tapq "Investments" "" 3 || true
+tapq "Add" exact 3 || true
+tapq "prompt_dismiss" exact 1 || true
+to_home
 adb shell input tap $FAB_X $FAB_Y; sleep 4
 tapq "ADD EXPENSE" "" 3 || true
 tapq "5" exact 1 || true
