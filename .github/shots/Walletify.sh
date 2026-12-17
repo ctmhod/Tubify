@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Walletify: home with a real transaction, the add-expense keypad, categories, settings,
-# and the quick-access sheet, all on the shared Pixel 6 surface.
+# Walletify: home with a real transaction, the add-expense keypad, the quick-access sheet,
+# categories and settings, on the shared Pixel 6 surface.
 source "$(dirname "$0")/lib.sh"
 display; immersive
 apk="$(apk_path)"
@@ -14,7 +14,14 @@ grant POST_NOTIFICATIONS
 adb shell cmd uimode night yes
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
 T() { python3 $U tap-text "$1" >/dev/null 2>&1; sleep "${2:-2}"; }
-# onboarding
+to_home() {
+  local i
+  for i in 1 2 3 4 5; do
+    texts | grep -q "Hi Alex" && return 0
+    adb shell input keyevent 4; sleep 2
+  done
+  return 1
+}
 python3 $U tap-first CheckBox >/dev/null 2>&1; sleep 1
 for _ in 1 2; do adb shell input swipe 540 1800 540 600 300; sleep 1; done
 python3 $U tap-bottom >/dev/null 2>&1; sleep 5
@@ -31,11 +38,11 @@ for _ in $(seq 1 12); do
   esac
 done
 sleep 2
-# dismiss the "Adjust your initial balance" bubble so the home screen is clean
 tapq "prompt_dismiss" exact 2 || true
 FAB_X=540; FAB_Y=2247
 QA_X=965;  QA_Y=169
-# one real expense, so home is not empty
+MENU_X=847; MENU_Y=2316
+# one real expense so home is not empty
 adb shell input tap $FAB_X $FAB_Y; sleep 4
 tapq "ADD EXPENSE" "" 3 || true
 tapq "5" exact 1 || true
@@ -45,7 +52,7 @@ xy=$($UI bottomright 0.85)
 tapq "Food" "" 3 || true
 tapq "Add" exact 3 || true
 tapq "prompt_dismiss" exact 1 || true
-sleep 2
+to_home
 shot 01-home
 # the add-expense screen itself
 adb shell input tap $FAB_X $FAB_Y; sleep 4
@@ -53,11 +60,19 @@ tapq "ADD EXPENSE" "" 3 || true
 tapq "5" exact 1 || true
 tapq "0" exact 1 || true
 shot 02-add-expense
-back; sleep 2
-# quick access, then Categories and Settings from it
+to_home
+# the quick-access sheet, then categories and settings from it
 adb shell input tap $QA_X $QA_Y; sleep 3
+dump && texts > "$OUT/sheet.txt"
 shot 05-quick-access
-if tapq "Categories" "" 3; then shot 03-categories; back; sleep 2; fi
+if tapq "Categories" "" 3; then shot 03-categories; to_home; else
+  adb shell input tap $MENU_X $MENU_Y; sleep 3
+  dump && texts >> "$OUT/sheet.txt"
+  if tapq "Categories" "" 3; then shot 03-categories; to_home; fi
+fi
 adb shell input tap $QA_X $QA_Y; sleep 3
-if tapq "Settings" "" 3; then shot 04-settings; fi
+if tapq "Settings" "" 3; then shot 04-settings; else
+  adb shell input tap $MENU_X $MENU_Y; sleep 3
+  tapq "Settings" "" 3 && shot 04-settings
+fi
 echo WALLETIFY DONE
