@@ -4,8 +4,14 @@ source "$(dirname "$0")/lib.sh"
 PKG=app.routify
 display; immersive
 install_apk || exit 1
+launch_main() { # the launcher activity by name: debug builds also expose LeakCanary's
+  adb shell am force-stop "$PKG" >/dev/null 2>&1
+  sleep 1
+  adb shell am start -n "$PKG/be.mygod.vpnhotspot.MainActivity" >/dev/null 2>&1
+  sleep "${1:-10}"
+}
 grant ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS NEARBY_WIFI_DEVICES BLUETOOTH_CONNECT BLUETOOTH_SCAN
-launch 12
+launch_main 12
 allow_dialog; allow_dialog; allow_dialog
 tapq "Ok" exact 2 || true
 shot 01-tethering
@@ -35,7 +41,7 @@ uid=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r')
 adb shell chown -R "$uid:$uid" /data/data/$PKG/shared_prefs
 adb shell restorecon -R /data/data/$PKG/shared_prefs
 adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 3
-launch 12
+launch_main 12
 allow_dialog; allow_dialog
 tapq "Ok" exact 2 || true
 tapq "VPN" bottom 3 || true
