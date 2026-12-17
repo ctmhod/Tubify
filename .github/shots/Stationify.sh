@@ -18,7 +18,7 @@ taprid search_box_card 2 || true
 adb shell input keyevent 123
 for _ in 1 2 3 4 5 6 7; do adb shell input keyevent 67; done
 sleep 1
-adb shell input text "egypt"; sleep 10
+adb shell input text "radio"; sleep 10
 adb shell input keyevent 4; sleep 3
 shot 03-playing
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
