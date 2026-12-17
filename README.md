@@ -58,3 +58,7 @@ Coming from an older Tubify (Full or Lite) build? The GeckoView "Full" builds an
 Every release is smoke-tested on an Android 10 (API 29) emulator in CI before publishing: install, launch, crash check, screenshot, ad cleaner check.
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) straight from this source tree and signed with the Tubify release key stored in CI secrets. `.github/workflows/test.yml` builds a debug APK and checks that it launches on an Android emulator, with a screenshot as evidence.
+
+## License
+
+Tubify is free software licensed under the [MIT License](LICENSE).
