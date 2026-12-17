@@ -67,6 +67,7 @@ launch() { # launch [wait]
 display() {
   adb shell wm size 1080x2400 >/dev/null 2>&1
   adb shell wm density 420 >/dev/null 2>&1
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1
   sleep 2
   echo "display: $(adb shell wm size | tr -d '\r') / $(adb shell wm density | tr -d '\r')"
 }
