@@ -18,6 +18,9 @@ dump() {
 }
 
 shot() {
+  # A system dialog or a permission prompt drops the app out of full screen; put it back first.
+  adb shell settings put global policy_control immersive.full=* >/dev/null 2>&1
+  sleep 2
   adb exec-out screencap -p > "$OUT/$1.png"
   echo "SHOT $1 ($(adb shell wm size | tr -d '\r'), $(adb shell wm density | tr -d '\r'))"
 }
@@ -95,6 +98,17 @@ install_apk() {
   [ -n "$apk" ] || { echo "no debug APK under $APP_DIR"; return 1; }
   echo "installing $apk"
   adb install -r --no-incremental "$apk" 2>&1 | tail -2
+}
+
+allow_dialog() { # answer a system permission prompt if one is up
+  dump || return 0
+  local xy
+  xy=$($UI tap "Allow" exact)
+  if [ -n "$xy" ]; then
+    adb shell input tap $xy
+    echo "ALLOWED at $xy"
+    sleep 3
+  fi
 }
 
 grant() {

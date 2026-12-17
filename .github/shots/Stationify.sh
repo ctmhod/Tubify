@@ -16,7 +16,7 @@ taprid station_name 6 || true
 if texts | grep -qi "allow"; then tapq "Allow" "" 2 || true; fi
 sleep 12
 shot 03-playing
-back
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
 shot 04-saved-stations
 taprid settings_button 4 || tapq "Settings" bottom 4 || true
 shot 05-settings

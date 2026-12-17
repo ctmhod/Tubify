@@ -4,8 +4,9 @@ source "$(dirname "$0")/lib.sh"
 PKG=app.routify
 display; immersive
 install_apk || exit 1
-grant ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS
+grant ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS NEARBY_WIFI_DEVICES BLUETOOTH_CONNECT BLUETOOTH_SCAN
 launch 12
+allow_dialog; allow_dialog; allow_dialog
 tapq "Ok" exact 2 || true
 shot 01-tethering
 tapq "Clients" bottom 3 || true
@@ -35,6 +36,7 @@ adb shell chown -R "$uid:$uid" /data/data/$PKG/shared_prefs
 adb shell restorecon -R /data/data/$PKG/shared_prefs
 adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 3
 launch 12
+allow_dialog; allow_dialog
 tapq "Ok" exact 2 || true
 tapq "VPN" bottom 3 || true
 shot 04-servers
