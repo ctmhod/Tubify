@@ -14,8 +14,10 @@ adb shell input text "quran"; sleep 9
 adb shell input keyevent 4; sleep 2
 shot 02-search
 # a second directory list, with a different word, and no player sheet open
-back; sleep 3
 taprid search_box_card 2 || true
+adb shell input keyevent 123
+for _ in 1 2 3 4 5 6 7; do adb shell input keyevent 67; done
+sleep 1
 adb shell input text "egypt"; sleep 10
 adb shell input keyevent 4; sleep 3
 shot 03-playing
