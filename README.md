@@ -6,6 +6,14 @@ A minimal YouTube client for Android. No ads, no Shorts, no suggestions, no comm
 
 Tubify is a small WebView app: one APK of well under 1 MB that works on every Android 10+ device (arm64, 32-bit ARM and x86 alike), because it has no native code.
 
+## Screenshots
+
+| Home | Settings | About |
+| --- | --- | --- |
+| <img src="docs/screenshots/01-home.png" width="240" alt="Tubify home"> | <img src="docs/screenshots/02-settings.png" width="240" alt="Tubify settings: ad blocking, playback, interface"> | <img src="docs/screenshots/03-about.png" width="240" alt="Tubify About section"> |
+| **Home, dark** | **Settings, dark** | |
+| <img src="docs/screenshots/04-home-dark.png" width="240" alt="Tubify home in dark theme"> | <img src="docs/screenshots/05-settings-dark.png" width="240" alt="Tubify settings in dark theme"> | |
+
 ## Features
 
 - Ad blocking (built-in request blocking plus an ad cleaner)
@@ -28,7 +36,7 @@ Tubify is a small WebView app: one APK of well under 1 MB that works on every An
 Requires Android 10 (API 29) or newer.
 
 1. Open [Releases](https://github.com/ctmhod/Tubify/releases) and pick the latest version.
-2. Download **Tubify-vX.Y.Z.apk**. It is the only APK on each release and it works on every device.
+2. Download **[Tubify.apk](https://github.com/ctmhod/Tubify/releases/latest/download/Tubify.apk)**. It is the only APK on each release, it is always named `Tubify.apk`, and it works on every device.
 3. Open the APK and allow "install unknown apps" when Android asks.
 
 Coming from an older Tubify (Full or Lite) build? The GeckoView "Full" builds and the per-processor and universal APKs are gone. Install the new APK once by hand; from then on the in-app updater keeps it current. The old Full app (`com.tubify.app`) is a separate install and can be uninstalled.
@@ -49,4 +57,4 @@ Coming from an older Tubify (Full or Lite) build? The GeckoView "Full" builds an
 
 Every release is smoke-tested on an Android 10 (API 29) emulator in CI before publishing: install, launch, crash check, screenshot, ad cleaner check.
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`) straight from this source tree and signed with the Tubify release key stored in CI secrets. Old-release icon refreshes use `.github/workflows/reicon.yml`, which swaps icon pixels inside a published APK and re-signs it with the same key.
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) straight from this source tree and signed with the Tubify release key stored in CI secrets. `.github/workflows/test.yml` builds a debug APK and checks that it launches on an Android emulator, with a screenshot as evidence.
