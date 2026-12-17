@@ -1,27 +1,13 @@
 #!/usr/bin/env bash
-# Walletify: the app's own promo walk (dark, seeded wallet), with its few fixed taps
-# replaced by lookups so the same walk works on the full-screen Pixel 6 surface.
+# Walletify: the app's own promo walk (dark theme, seeded wallet) on the shared Pixel 6 surface.
 source "$(dirname "$0")/lib.sh"
 display; immersive
 apk="$(apk_path)"
 [ -n "$apk" ] || { echo "no debug APK"; exit 1; }
 cp "$apk" /tmp/promo.apk
 cd "$APP_DIR" || exit 1
-cp scripts/promo-shots.sh /tmp/walk.sh
-python3 - "$UI" <<'PY'
-import sys
-ui = sys.argv[1]
-snap = ('adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; '
-        'adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; ')
-s = open('/tmp/walk.sh').read()
-s = s.replace('adb shell input tap 540 2093', 'adb shell input tap $(' + snap + 'python3 ' + ui + ' lowest)')
-s = s.replace('adb shell input tap 870 2170', 'adb shell input tap $(' + snap + 'python3 ' + ui + ' bottomright 0.85)')
-s = s.replace('adb shell input tap 961 251', 'adb shell input tap $(' + snap + 'python3 ' + ui + ' tap "quick access" || python3 ' + ui + ' tap quick || echo 961 190)')
-open('/tmp/walk.sh', 'w').write(s)
-print('patched walk')
-PY
-grep -n "lowest\|bottomright\|quick" /tmp/walk.sh | head
-bash /tmp/walk.sh /tmp/wout || echo "walk reported failures, keeping the shots"
+bash scripts/promo-shots.sh /tmp/wout || echo "walk reported failures, keeping the shots"
+frame_report
 pick() {
   local f
   f=$(ls -1 /tmp/wout/$1 2>/dev/null | tail -1)

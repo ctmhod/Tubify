@@ -25,4 +25,5 @@ adb shell am start -n $PKG/.MainActivity --ez tubify_open_settings true >/dev/nu
 sleep 7
 shot 05-settings-dark
 adb shell cmd uimode night no
+frame_report
 echo TUBIFY DONE

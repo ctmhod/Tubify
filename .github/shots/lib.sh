@@ -18,8 +18,6 @@ dump() {
 }
 
 shot() {
-  # A system dialog or a permission prompt drops the app out of full screen; put it back first.
-  adb shell settings put global policy_control immersive.full=* >/dev/null 2>&1
   sleep 2
   adb exec-out screencap -p > "$OUT/$1.png"
   echo "SHOT $1 ($(adb shell wm size | tr -d '\r'), $(adb shell wm density | tr -d '\r'))"
@@ -75,7 +73,7 @@ display() {
 
 immersive() {
   adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
-  adb shell settings put global policy_control immersive.full=* >/dev/null 2>&1
+  adb shell settings put global policy_control null >/dev/null 2>&1
   adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
   adb shell settings put global window_animation_scale 0 >/dev/null 2>&1
   adb shell settings put global transition_animation_scale 0 >/dev/null 2>&1
@@ -128,4 +126,17 @@ quick_tap() {
   [ -z "$xy" ] && xy=$($UI tap "quick")
   [ -z "$xy" ] && xy="961 190"
   echo "$xy"
+}
+
+# Where the app's own window sits on the 1080x2400 surface: the bars are cut off by exactly this much.
+frame_report() {
+  dump || return 0
+  python3 - "$OUT/frame.txt" <<'PY'
+import re, sys
+x = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
+m = re.search(r'<node[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+open(sys.argv[1], 'w').write('root %s\n' % (m.groups() if m else 'none'))
+PY
+  adb shell dumpsys window | grep -m6 -E "mStableInsets|statusBarHeight|mSystemBarAttributes" >> "$OUT/frame.txt" 2>/dev/null
+  echo "FRAME $(head -1 "$OUT/frame.txt")"
 }
