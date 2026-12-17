@@ -24,6 +24,7 @@ def nodes():
             'rid': n.get('resource-id') or '',
             'clickable': n.get('clickable') == 'true',
             'xy': ((a[0] + a[2]) // 2, (a[1] + a[3]) // 2),
+            'area': (a[2] - a[0]) * (a[3] - a[1]),
         })
     return out
 
@@ -64,6 +65,14 @@ def main():
             return 1
         hits.sort(key=lambda x: -x['xy'][0])
         print(hits[0]['xy'][0], hits[0]['xy'][1])
+        return 0
+    if cmd == 'biggest':
+        frac = float(sys.argv[2]) if len(sys.argv) > 2 else 0.6
+        cands = [x for x in nodes() if x['clickable'] and x['xy'][1] > frac * _height()]
+        if not cands:
+            return 1
+        cands.sort(key=lambda x: -x.get('area', 0))
+        print(cands[0]['xy'][0], cands[0]['xy'][1])
         return 0
     if cmd == 'tap':
         want = sys.argv[2].lower()
