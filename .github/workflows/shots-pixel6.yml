@@ -1,0 +1,69 @@
+name: Pixel 6 screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: 'JSON array of apps'
+        default: '["Stationify"]'
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(github.event.inputs.apps || '["Stationify"]') }}
+    env:
+      APP_DIR: ${{ github.workspace }}/app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: ci-repo
+      - uses: actions/checkout@v7
+        with:
+          repository: ctmhod/${{ matrix.app }}
+          path: app
+          submodules: recursive
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.14"
+      - name: Install the Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Build the debug APK
+        working-directory: app
+        run: ./gradlew assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture on a Pixel 6 surface
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -skin 1080x2400 -camera-back none -camera-front none
+          disable-animations: true
+          script: bash ci-repo/.github/shots/${{ matrix.app }}.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots-${{ matrix.app }}
+          path: shots
+          retention-days: 7
