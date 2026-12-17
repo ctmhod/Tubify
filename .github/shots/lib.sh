@@ -80,7 +80,14 @@ immersive() {
   sleep 2
 }
 
-apk_path() { find "$APP_DIR" -path '*build/outputs/apk/debug/*.apk' | head -1; }
+apk_path() { # prefer an ABI the x86_64 emulator can install
+  local all pick
+  all=$(find "$APP_DIR" -path '*build/outputs/apk/debug/*.apk' | sort)
+  [ -n "$all" ] || return 0
+  pick=$(echo "$all" | grep -E 'x86_64|universal' | head -1)
+  [ -n "$pick" ] && { echo "$pick"; return 0; }
+  echo "$all" | head -1
+}
 
 install_apk() {
   local apk
