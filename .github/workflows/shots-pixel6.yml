@@ -5,6 +5,10 @@ name: Pixel 6 screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      apps:
+        description: 'JSON array of apps to capture'
+        default: '["Routify","Tubify","Walletify","Stationify","Islamify","Vpnify"]'
 
 permissions:
   contents: read
@@ -17,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [Routify, Tubify, Walletify, Stationify, Islamify, Vpnify]
+        app: ${{ fromJSON(github.event.inputs.apps || '["Routify","Tubify","Walletify","Stationify","Islamify","Vpnify"]') }}
     env:
       APP_DIR: ${{ github.workspace }}/app
     steps:
@@ -44,6 +48,8 @@ jobs:
           packages: 'platform-tools'
 
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.14"
 
       - name: Install the Android SDK packages
         run: |
@@ -63,10 +69,15 @@ jobs:
         working-directory: app
         run: |
           case "${{ matrix.app }}" in
-            Routify) ./gradlew :mobile:assembleDebug --stacktrace ;;
-            Tubify) ./gradlew :lite:assembleDebug --stacktrace ;;
-            *) ./gradlew assembleDebug --stacktrace ;;
+            Routify) task=:mobile:assembleDebug ;;
+            Tubify) task=:lite:assembleDebug ;;
+            *) task=assembleDebug ;;
           esac
+          if [ -x ./gradlew ]; then
+            ./gradlew "$task" --stacktrace
+          else
+            gradle --no-daemon "$task" --stacktrace
+          fi
 
       - name: Enable KVM
         run: |

@@ -94,3 +94,17 @@ grant() {
   local p
   for p in "$@"; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
 }
+
+# The bottom-most clickable thing on screen (the add button on a list screen).
+lowest_tap() { dump && $UI lowest; }
+# The right-most clickable in the bottom strip (the keypad's Enter pill).
+enter_tap() { dump && $UI bottomright 0.85; }
+# The quick-access grid icon in the top bar, wherever immersive mode put it.
+quick_tap() {
+  dump
+  local xy
+  xy=$($UI tap "quick access")
+  [ -z "$xy" ] && xy=$($UI tap "quick")
+  [ -z "$xy" ] && xy="961 190"
+  echo "$xy"
+}

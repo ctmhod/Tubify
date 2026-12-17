@@ -28,6 +28,14 @@ def nodes():
     return out
 
 
+def _height():
+    try:
+        root = ET.parse(PATH).getroot()
+        return int(root.get('display_height') or 0) or 2400
+    except Exception:
+        return 2400
+
+
 def main():
     if len(sys.argv) < 2:
         return 2
@@ -42,6 +50,21 @@ def main():
             print(hits[0]['xy'][0], hits[0]['xy'][1])
             return 0
         return 1
+    if cmd == 'lowest':
+        hits = [x for x in nodes() if x['clickable'] and x['xy'][1] > 0.75 * _height()]
+        if not hits:
+            return 1
+        hits.sort(key=lambda x: -x['xy'][1])
+        print(hits[0]['xy'][0], hits[0]['xy'][1])
+        return 0
+    if cmd == 'bottomright':
+        frac = float(sys.argv[2]) if len(sys.argv) > 2 else 0.85
+        hits = [x for x in nodes() if x['clickable'] and x['xy'][1] > frac * _height()]
+        if not hits:
+            return 1
+        hits.sort(key=lambda x: -x['xy'][0])
+        print(hits[0]['xy'][0], hits[0]['xy'][1])
+        return 0
     if cmd == 'tap':
         want = sys.argv[2].lower()
         mode = sys.argv[3] if len(sys.argv) > 3 else ''
