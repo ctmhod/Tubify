@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Shared helpers: one 1080x2400 Pixel 6 surface, no system bars, screenshots of the app only.
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUT=${OUT:-$PWD/shots}
+APP_DIR=${APP_DIR:-$PWD/app}
+mkdir -p "$OUT"
+UI="python3 $HERE/ui.py"
+
+dump() {
+  for _ in 1 2 3 4; do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+    adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+    [ -s /tmp/u.xml ] && return 0
+    sleep 2
+  done
+  return 1
+}
+
+shot() {
+  adb exec-out screencap -p > "$OUT/$1.png"
+  echo "SHOT $1 ($(adb shell wm size | tr -d '\r'), $(adb shell wm density | tr -d '\r'))"
+}
+
+tapq() { # tapq LABEL [mode: bottom|exact] [sleep]
+  local label="$1" mode="${2:-}" pause="${3:-2}" xy
+  dump || { echo "MISS '$label' (no dump)"; return 1; }
+  xy=$($UI tap "$label" "$mode")
+  if [ -n "$xy" ]; then
+    adb shell input tap $xy
+    echo "TAP '$label' $mode -> $xy"
+    sleep "$pause"
+    return 0
+  fi
+  cp /tmp/u.xml "$OUT/miss-$(echo "$label" | tr -c 'a-zA-Z0-9' '-').xml" 2>/dev/null
+  echo "MISS '$label'"
+  return 1
+}
+
+taprid() { # taprid RESOURCE-ID-SUFFIX [sleep]
+  local want="$1" pause="${2:-2}" xy
+  dump || return 1
+  xy=$($UI rid "$want")
+  if [ -n "$xy" ]; then
+    adb shell input tap $xy
+    echo "TAP rid '$want' -> $xy"
+    sleep "$pause"
+    return 0
+  fi
+  echo "MISS rid '$want'"
+  return 1
+}
+
+texts() { dump && $UI texts; }
+
+swipe_up() { adb shell input swipe 540 1750 540 750 400; sleep 1; }
+back() { adb shell input keyevent 4; sleep 2; }
+
+launch() { # launch [wait]
+  adb shell am force-stop "$PKG" >/dev/null 2>&1
+  sleep 1
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep "${1:-8}"
+}
+
+display() {
+  adb shell wm size 1080x2400 >/dev/null 2>&1
+  adb shell wm density 420 >/dev/null 2>&1
+  sleep 2
+  echo "display: $(adb shell wm size | tr -d '\r') / $(adb shell wm density | tr -d '\r')"
+}
+
+immersive() {
+  adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
+  adb shell settings put global policy_control immersive.full=* >/dev/null 2>&1
+  adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+  adb shell settings put global window_animation_scale 0 >/dev/null 2>&1
+  adb shell settings put global transition_animation_scale 0 >/dev/null 2>&1
+  adb shell settings put global animator_duration_scale 0 >/dev/null 2>&1
+  sleep 2
+}
+
+apk_path() { find "$APP_DIR" -path '*build/outputs/apk/debug/*.apk' | head -1; }
+
+install_apk() {
+  local apk
+  apk="$(apk_path)"
+  [ -n "$apk" ] || { echo "no debug APK under $APP_DIR"; return 1; }
+  echo "installing $apk"
+  adb install -r --no-incremental "$apk" 2>&1 | tail -2
+}
+
+grant() {
+  local p
+  for p in "$@"; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
+}
