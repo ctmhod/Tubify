@@ -21,8 +21,8 @@ jobs:
           if [ ! -f lite/build.gradle.kts ]; then
             tar xzf src.tar.gz
           fi
-          git config user.email "tubify-ci@users.noreply.github.com"
-          git config user.name "Tubify CI"
+          git config user.email "290202009+ctmhod@users.noreply.github.com"
+          git config user.name "ctmhod"
           git add -A
           git diff --cached --quiet || git commit -m "Tubify source (CI)"
           git pull --rebase origin main || true
@@ -167,7 +167,7 @@ jobs:
 
       - name: Publish release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
